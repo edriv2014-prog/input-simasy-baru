@@ -291,10 +291,10 @@ export default function Page() {
       let ocrUrl = "";
       let label = "";
       if (mode === "gabungan") {
-        const sx = 0;
-        const sy = h * 0.45;
-        const sw = w;
-        const sh = h * 0.55;
+  const sx = 0;
+  const sy = 0;
+  const sw = w * 0.52;
+  const sh = h;
         ocrUrl = make2000Canvas(img, sx, sy, sw, sh);
         label = "---GABUNGAN-BAWAH-KTP-2000---";
       } else {
