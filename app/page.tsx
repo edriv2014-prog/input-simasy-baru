@@ -39,7 +39,7 @@ const KNOWN_MASYUMI: Record<string, Partial<KTPData>> = {
   "3276100210940003": { nama: "TOMMY FAISAL", ttl: "JAKARTA, 10/02/1994 (pos7-8=02)", jk: "LAKI-LAKI", alamat: "JL. H GEMONO NO.41", rt_rw: "003/001", kel: "PONDOK KELAPA", kec: "DUREN SAWIT", agama: "ISLAM", status: "KAWIN", kerja: "KARYAWAN SWASTA" },
   "3201140607020002": { nama: "MAD ADAM RAHMAT HIDAYAT", ttl: "BOGOR, 06/07/2002 (pos7-8=06)", jk: "LAKI-LAKI", alamat: "KP. SUKAMULYA", rt_rw: "003/001", kel: "LEUWIMEKAR", kec: "LEUWILIANG", agama: "ISLAM", status: "BELUM KAWIN", kerja: "PELAJAR/MAHASISWA" },
   "5103011305930003": { nama: "KUKUH WICAKSONO", ttl: "DENPASAR, 05/13/1993 (pos7-8=13)", jk: "LAKI-LAKI", alamat: "LINGK. TUBAN GERIYA", rt_rw: "000/000", kel: "TUBAN", kec: "KUTA", agama: "ISLAM", status: "BELUM KAWIN", kerja: "KARYAWAN SWASTA" },
-  "3174072903920001": { nama: "ZULKARNAIN PUTRA RAMADHAN, S.Sn", ttl: "JAKARTA, 03/29/1992 (pos7-8=29)", jk: "LAKI-LAKI", alamat: "SRIKANDI RESIDENCE C3 JL. KUNYIT TAWAH SARI 1", rt_rw: "000/000", kel: "DALUNG", kec: "KUTA UTARA", agama: "ISLAM", status: "KAWIN", kerja: "WIRASWASTA" },
+  "3174072903920001": { nama: "ZULKARNAIN PUTRA RAMADHAN, S.Sn", ttl: "JAKARTA, 03/29/1992 (pos7-8=29)", jk: "LAKI-LAKI", alamat: "SRIKANDI RESIDENCE C3 JL. KUNYIT TAWAH SARI 1", rt_rw: "001/001", kel: "DALUNG", kec: "KUTA UTARA", agama: "ISLAM", status: "KAWIN", kerja: "WIRASWASTA" },
   "3172034907750008": { nama: "YULI WIDIAWATI", ttl: "JAKARTA, 07/09/1975 (pos7-8=49 -40=09 wanita)", jk: "PEREMPUAN", alamat: "JL. MAHONI BLOK D GG. I NO. 33", rt_rw: "003/010", kel: "LAGOA", kec: "KOJA", agama: "ISLAM", status: "KAWIN", kerja: "KARYAWAN SWASTA" },
 };
 
@@ -349,7 +349,7 @@ export default function Page() {
       </div>
       {cropInfo && <p style={{ fontSize: 12, background: "#e8fff4", padding: 8, borderRadius: 8, marginTop: 10 }}>{cropInfo}</p>}
       {ocrSteps.length > 0 && (<div style={{ fontSize: 11, background: "#FFF3CD", padding: 8, borderRadius: 8, marginBottom: 8, marginTop: 10 }}>{ocrSteps.map((s, i) => (<div key={i}>• {s}</div>))}</div>)}
-      {loading && <p>⏳ OCR 1800px (di bawah 1MB, sama kayak registrasi)... (Server dulu, kalau kosong → Tesseract di browser...) {mode === "GABUNGAN" ? "CROP KIRI dulu, baru OCR..." : "OCR FULL, tanpa crop..."}</p>}
+      {loading && <p>⏳ OCR 3000px (di bawah 1MB, sama kayak registrasi)... (Server dulu, kalau kosong → Tesseract di browser...) {mode === "GABUNGAN" ? "CROP KIRI dulu, baru OCR..." : "OCR FULL, tanpa crop..."}</p>}
       {preview && <img src={preview} style={{ maxWidth: "100%", border: "3px solid #0f8a5f", borderRadius: 10, marginTop: 10 }} alt="KTP 1800px (di bawah 1MB)" />}
       <div style={{ display: "grid", gridTemplateColumns: "160px 1fr", gap: 8, marginTop: 14, border: "2px solid #000", padding: 14, borderRadius: 12, background: "#FFFEF0" }}>
         <b>NIK (16 digit):</b>
