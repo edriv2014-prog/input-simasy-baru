@@ -218,6 +218,9 @@ function parseKTP(raw: string): KTPData {
   return data;
 }
 
+
+
+
 function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): string {
   const TARGET_W = 1500;
   const scale = TARGET_W / sw;
@@ -237,7 +240,7 @@ async function callOCR2(imageDataUrl: string): Promise<string> {
     process.env.NEXT_PUBLIC_OCR_KEY_1 || "",
     process.env.NEXT_PUBLIC_OCR_KEY_2 || "",
     process.env.NEXT_PUBLIC_OCR_KEY_3 || "",
-    "helloworld",
+    "\helloworld",
   ].filter(Boolean);
   // Coba Engine 2 dulu, kalau kosong coba Engine 1!
   for (const engine of ["2", "1"]) {
@@ -265,6 +268,10 @@ async function callOCR2(imageDataUrl: string): Promise<string> {
   }
   throw new Error("OCR balikin kosong semua Engine. Cek Network tab, lihat respon OCR.Space!");
 }
+
+
+
+
 
 export default function Page() {
   const [mode, setMode] = useState<"gabungan" | "ktp-saja">("gabungan");
@@ -297,10 +304,10 @@ export default function Page() {
   const sy = 0;
   const sw = w * 0.52;
   const sh = h;
-        ocrUrl = make2000Canvas(img, sx, sy, sw, sh);
+        ocrUrl = make1500Canvas(img, sx, sy, sw, sh);
         label = "---GABUNGAN-BAWAH-KTP-2000---";
       } else {
-        ocrUrl = make2000Canvas(img, 0, 0, w, h);
+        ocrUrl = make1500Canvas(img, 0, 0, w, h);
         label = "---FULL-2000---";
       }
       setCropPreview(ocrUrl);
