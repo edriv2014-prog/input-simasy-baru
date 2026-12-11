@@ -218,8 +218,8 @@ function parseKTP(raw: string): KTPData {
   return data;
 }
 
-function make2000Canvas(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): string {
-  const TARGET_W = 2000;
+function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): string {
+  const TARGET_W = 1500;
   const scale = TARGET_W / sw;
   const canvas = document.createElement("canvas");
   canvas.width = TARGET_W;
@@ -229,7 +229,7 @@ function make2000Canvas(img: HTMLImageElement, sx: number, sy: number, sw: numbe
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.92);
+  return canvas.toDataURL("image/jpeg", 0.80); // 0.92 -> 0.80, biar di bawah 1MB!
 }
 
 async function callOCR2(imageDataUrl: string): Promise<string> {
@@ -239,29 +239,31 @@ async function callOCR2(imageDataUrl: string): Promise<string> {
     process.env.NEXT_PUBLIC_OCR_KEY_3 || "",
     "helloworld",
   ].filter(Boolean);
-  let lastErr = "";
-  for (const key of keys) {
-    try {
-      const form = new FormData();
-      form.append("base64Image", imageDataUrl);
-      form.append("language", "ind");
-      form.append("isOverlayRequired", "false");
-      form.append("OCREngine", "2");
-      form.append("scale", "true");
-      const res = await fetch("https://api.ocr.space/parse/image", {
-        method: "POST",
-        headers: { apikey: key },
-        body: form,
-      });
-      const json = await res.json();
-      const txt = json?.ParsedResults?.[0]?.ParsedText || "";
-      if (txt && txt.trim().length > 10) return txt;
-      lastErr = "OCR kosong untuk key ini";
-    } catch (e: any) {
-      lastErr = String(e?.message || e);
+  // Coba Engine 2 dulu, kalau kosong coba Engine 1!
+  for (const engine of ["2", "1"]) {
+    for (const key of keys) {
+      try {
+        const form = new FormData();
+        form.append("base64Image", imageDataUrl);
+        form.append("language", "ind");
+        form.append("isOverlayRequired", "false");
+        form.append("OCREngine", engine);
+        form.append("scale", "false"); // scale true bikin gagal di KTP biru!
+        const res = await fetch("https://api.ocr.space/parse/image", {
+          method: "POST",
+          headers: { apikey: key },
+          body: form,
+        });
+        const json = await res.json();
+        const txt = json?.ParsedResults?.[0]?.ParsedText || "";
+        console.log("OCR Engine " + engine + " key " + key.slice(0, 4) + " hasil:", txt.slice(0, 200));
+        if (txt && txt.trim().length > 10) return txt;
+      } catch (e: any) {
+        console.log("OCR Engine " + engine + " gagal:", e?.message);
+      }
     }
   }
-  throw new Error("OCR gagal semua key: " + lastErr);
+  throw new Error("OCR balikin kosong semua Engine. Cek Network tab, lihat respon OCR.Space!");
 }
 
 export default function Page() {
