@@ -66,7 +66,7 @@ console.log(data);
   return {
     ...data, nik,
     nama: data.nama || k.nama || "",
-    ttl: data.data ttl || k.ttl || "",
+    ttl: data ttl || k.ttl || "",
     jk: data.jk || k.jk || "",
     alamat: data.alamat || k.alamat || "",
     rt_rw: data.rt_rw || k.rt_rw || "",
