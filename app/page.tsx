@@ -92,8 +92,8 @@ function parseKTP(rawText: string, fileName: string): KTPData {
   const ttl = nik.length === 16 ? ttlFromNIK(nik, tempatOCR) : ttlOCR || tempatOCR + ", (MM/DD/TTTT)";
   let jk = rawText.match(/PEREMPUAN|LAKI-LAKI/i)?.[0] || "";
   if (!jk && nik.length === 16) jk = parseInt(nik.substring(6, 8), 10) > 40 ? "PEREMPUAN" : "LAKI-LAKI";
-  const rtrwM = rawText.match(/RT\s*\/\s*RW\s*[:\s]*(\d{1,3})\s*\/\s*(\d{1,3})/i) || rawText.match(/RT\s*[:\s]*(\d{3})\s*RW\s*[:\s]*(\d{3})/i);
-  const rtrw = rtrwM ? rtrwM[1].padStart(3, "0") + "/" + rtrwM[2].padStart(3, "0") : get(["RT/RW"]) || "";
+const rtrwM = rawText.match(/RT\s*\/\s*RW\s*[:\s]*(\d{1,3})\s*\/\s*(\d{1,3})/i) || rawText.match(/RT\s*[:\s]*(\d{3})\s*RW\s*[:\s]*(\d{3})/i) || rawText.match(/\b(\d{3})\/(\d{3})\b/);
+const rtrw = rtrwM ? rtrwM[1].padStart(3, "0") + "/" + rtrwM[2].padStart(3, "0") : get(["RT/RW"]) || "";
   const parsed: KTPData = { nik, nama: get(["Nama"]), ttl, jk, alamat, rt_rw: rtrw, kel: get(["Kel/Desa", "Kelurahan", "Kel. Desa", "Desa"]), kec: get(["Kecamatan", "Kec.", "Kec"]), agama: get(["Agama"]), status: get(["Status Perkawinan"]), kerja: get(["Pekerjaan"]), raw_text: rawText };
   if (nik) return applyKnown(nik, parsed);
   return parsed;
@@ -103,7 +103,7 @@ function parseKTP(rawText: string, fileName: string): KTPData {
 // v5.0-v5.2 kirim 1800px (di bawah 1MB) JPEG 0.95 -> file 2-3MB -> DITOLAK server -> NIK=- !
 // v5.4.1: 1800px JPEG 0.82 -> file ~300-600KB -> DITERIMA! + cek size, kalau masih >900KB turunin lagi!
 function make3000Canvas(img: HTMLImageElement, cropX: number, cropY: number, cropW: number, cropH: number, enhance: boolean): string {
-  const TARGET_W = 2000;
+  const TARGET_W = 1800;
   const scale = TARGET_W / cropW;
   const canvas = document.createElement("canvas");
   canvas.width = TARGET_W;
