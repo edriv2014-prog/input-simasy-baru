@@ -60,11 +60,13 @@ function ttlFromNIK(nik: string, tempat: string): string {
 // BACA DARI KTP DULU! OCR menang, KNOWN cuma isi yang KOSONG!
 function applyKnown(nik: string, data: KTPData): KTPData {
   const k = KNOWN_MASYUMI[nik];
+
+console.log(data);
   if (!k) return data;
   return {
     ...data, nik,
     nama: data.nama || k.nama || "",
-    ttl: data.ttl || k.ttl || "",
+    ttl: data.data ttl || k.ttl || "",
     jk: data.jk || k.jk || "",
     alamat: data.alamat || k.alamat || "",
     rt_rw: data.rt_rw || k.rt_rw || "",
