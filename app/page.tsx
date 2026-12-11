@@ -236,40 +236,38 @@ function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: numbe
 }
 
 async function callOCR2(imageDataUrl: string): Promise<string> {
-  const keys = [
-    process.env.NEXT_PUBLIC_OCR_KEY_1 || "",
-    process.env.NEXT_PUBLIC_OCR_KEY_2 || "",
-    process.env.NEXT_PUBLIC_OCR_KEY_3 || "",
-    "\helloworld",
-  ].filter(Boolean);
-  // Coba Engine 2 dulu, kalau kosong coba Engine 1!
+  // 1. Coba OCR.Space dulu (Engine 2, lalu Engine 1)
   for (const engine of ["2", "1"]) {
-    for (const key of keys) {
-      try {
-        const form = new FormData();
-        form.append("base64Image", imageDataUrl);
-        form.append("language", "ind");
-        form.append("isOverlayRequired", "false");
-        form.append("OCREngine", engine);
-        form.append("scale", "false"); // scale true bikin gagal di KTP biru!
-        const res = await fetch("https://api.ocr.space/parse/image", {
-          method: "POST",
-          headers: { apikey: key },
-          body: form,
-        });
-        const json = await res.json();
-        const txt = json?.ParsedResults?.[0]?.ParsedText || "";
-        console.log("OCR Engine " + engine + " key " + key.slice(0, 4) + " hasil:", txt.slice(0, 200));
-        if (txt && txt.trim().length > 10) return txt;
-      } catch (e: any) {
-        console.log("OCR Engine " + engine + " gagal:", e?.message);
-      }
+    try {
+      const form = new FormData();
+      form.append("base64Image", imageDataUrl);
+      form.append("language", "ind");
+      form.append("isOverlayRequired", "false");
+      form.append("OCREngine", engine);
+      form.append("scale", "false");
+      const res = await fetch("https://api.ocr.space/parse/image", {
+        method: "POST",
+        headers: { apikey: process.env.NEXT_PUBLIC_OCR_KEY_1 || "helloworld" },
+        body: form,
+      });
+      const json = await res.json();
+      const txt = json?.ParsedResults?.[0]?.ParsedText || "";
+      console.log("OCR.Space Engine " + engine + " panjang:", txt.length, "isi:", txt.slice(0, 200));
+      if (txt && txt.trim().length > 10) return txt;
+    } catch (e) {
+      console.log("OCR.Space gagal:", e);
     }
   }
-  throw new Error("OCR balikin kosong semua Engine. Cek Network tab, lihat respon OCR.Space!");
+
+  // 2. Kalau OCR.Space kosong semua, pakai Tesseract di browser!
+  console.log("OCR.Space kosong, coba 【entity-Tesseract¦canonical_name=Tesseract】...");
+  const { createWorker } = await import("【entity-tesseract¦canonical_name=Tesseract】.js");
+  const worker = await createWorker("ind");
+  const ret = await worker.recognize(imageDataUrl);
+  await worker.terminate();
+  console.log("Tesseract hasil:", ret.data.text.slice(0, 200));
+  return ret.data.text;
 }
-
-
 
 
 
