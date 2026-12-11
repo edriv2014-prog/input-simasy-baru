@@ -346,11 +346,6 @@ export default function Page() {
       </div>
       {mode && <p style={{ fontSize: 12, background: mode === "GABUNGAN" ? "#000" : "#e8fff4", color: mode === "GABUNGAN" ? "#FFD700" : "#000", padding: 8, borderRadius: 8, fontWeight: "bold" }}>Mode terpilih: {mode === "GABUNGAN" ? "📸 GABUNGAN KTP+KTA → CROP KIRI 0-38% + ENLARGE" : "🪪 KTP SAJA → OCR FULL + ENHANCE + 3x RETRY, TANPA CROP"}</p>}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr", gap: 8, marginTop: 8 }}>
-        <button onClick={() => isiManual("3276100210940003")} style={{ background: "#FFD700", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>⚡ TOMMY<br />FAISAL<br /><small>3276100210940003</small></button>
-        <button onClick={() => isiManual("3201140607020002")} style={{ background: "#FFD700", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>⚡ MAD ADAM<br />RAHMAT<br /><small>3201140607020002</small></button>
-        <button onClick={() => isiManual("5103011305930003")} style={{ background: "#fff", border: "2px solid #000", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>KUKUH<br />WICAKSONO<br /><small>5103011305930003</small></button>
-        <button onClick={() => isiManual("3174072903920001")} style={{ background: "#fff", border: "2px solid #000", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>ZULKARNAIN<br /><small>3174072903920001</small></button>
-        <button onClick={() => isiManual("3172034907750008")} style={{ background: "#fff", border: "2px solid #000", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>YULI<br />WIDIAWATI<br /><small>3172034907750008</small></button>
       </div>
       {cropInfo && <p style={{ fontSize: 12, background: "#e8fff4", padding: 8, borderRadius: 8, marginTop: 10 }}>{cropInfo}</p>}
       {ocrSteps.length > 0 && (<div style={{ fontSize: 11, background: "#FFF3CD", padding: 8, borderRadius: 8, marginBottom: 8, marginTop: 10 }}>{ocrSteps.map((s, i) => (<div key={i}>• {s}</div>))}</div>)}
