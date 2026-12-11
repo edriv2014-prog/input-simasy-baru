@@ -103,7 +103,7 @@ const rtrw = rtrwM ? rtrwM[1].padStart(3, "0") + "/" + rtrwM[2].padStart(3, "0")
 // v5.0-v5.2 kirim 1800px (di bawah 1MB) JPEG 0.95 -> file 2-3MB -> DITOLAK server -> NIK=- !
 // v5.4.1: 1800px JPEG 0.82 -> file ~300-600KB -> DITERIMA! + cek size, kalau masih >900KB turunin lagi!
 function make3000Canvas(img: HTMLImageElement, cropX: number, cropY: number, cropW: number, cropH: number, enhance: boolean): string {
-  const TARGET_W = 1800;
+  const TARGET_W = 2000;
   const scale = TARGET_W / cropW;
   const canvas = document.createElement("canvas");
   canvas.width = TARGET_W;
