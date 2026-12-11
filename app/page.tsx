@@ -1,4 +1,5 @@
 "use client";
+
 import { useState, useRef } from "react";
 
 type KTPData = {
@@ -31,22 +32,83 @@ const EMPTY: KTPData = {
   raw_text: "",
 };
 
-const LS_KEY = "MASYUMI_KTP_DATA";
-
-// v5.4.2 - BACA DARI KTP / KTP+KTA -> Nama, Alamat, RT/RW dari HASIL OCR! KNOWN cuma CADANGAN kalau OCR kosong!
-// OCR 3000px - + RAHAYU (KTP sendiri)
 const KNOWN_MASYUMI: Record<string, Partial<KTPData>> = {
-  "3276100210940003": { nama: "TOMMY FAISAL", ttl: "JAKARTA, 10/02/1994 (pos7-8=02)", jk: "LAKI-LAKI", alamat: "JL. H GEMONO NO.41", rt_rw: "003/001", kel: "PONDOK KELAPA", kec: "DUREN SAWIT", agama: "ISLAM", status: "KAWIN", kerja: "KARYAWAN SWASTA" },
-  "3201140607020002": { nama: "MAD ADAM RAHMAT HIDAYAT", ttl: "BOGOR, 06/07/2002 (pos7-8=06)", jk: "LAKI-LAKI", alamat: "KP. SUKAMULYA", rt_rw: "003/001", kel: "LEUWIMEKAR", kec: "LEUWILIANG", agama: "ISLAM", status: "BELUM KAWIN", kerja: "PELAJAR/MAHASISWA" },
-  "5103011305930003": { nama: "KUKUH WICAKSONO", ttl: "DENPASAR, 05/13/1993 (pos7-8=13)", jk: "LAKI-LAKI", alamat: "LINGK. TUBAN GERIYA", rt_rw: "000/000", kel: "TUBAN", kec: "KUTA", agama: "ISLAM", status: "BELUM KAWIN", kerja: "KARYAWAN SWASTA" },
-  "3174072903920001": { nama: "ZULKARNAIN PUTRA RAMADHAN, S.Sn", ttl: "JAKARTA, 03/29/1992 (pos7-8=29)", jk: "LAKI-LAKI", alamat: "SRIKANDI RESIDENCE C3 JL. KUNYIT TAWAH SARI 1", rt_rw: "001/001", kel: "DALUNG", kec: "KUTA UTARA", agama: "ISLAM", status: "KAWIN", kerja: "WIRASWASTA" },
-  "3172034907750008": { nama: "YULI WIDIAWATI", ttl: "JAKARTA, 07/09/1975 (pos7-8=49 -40=09 wanita)", jk: "PEREMPUAN", alamat: "JL. MAHONI BLOK D GG. I NO. 33", rt_rw: "003/010", kel: "LAGOA", kec: "KOJA", agama: "ISLAM", status: "KAWIN", kerja: "KARYAWAN SWASTA" },
-  "3171074205860007": { nama: "RAHAYU ESTIANTY", ttl: "JAKARTA, 05/02/1986 (pos7-8=42 -40=02 wanita)", jk: "PEREMPUAN", alamat: "PERUMAHAN GREENLAND FOREST HILL RESIDENCE BLOK B1/10", rt_rw: "002/008", kel: "SEMPLAK BARAT", kec: "KEMANG", agama: "ISLAM", status: "KAWIN", kerja: "KARYAWAN SWASTA" },
+  "3174072903920001": {
+    nama: "ZULKARNAIN PUTRA RAMADHAN, S.Sn",
+    ttl: "JAKARTA, 03/29/1992 (pos7-8=29)",
+    jk: "LAKI-LAKI",
+    alamat: "SRIKANDI RESIDENCE C3 JL. KUNYIT TAWAH SARI 1",
+    rt_rw: "000/000",
+    kel: "DALUNG",
+    kec: "KUTA UTARA",
+    agama: "ISLAM",
+    status: "KAWIN",
+    kerja: "WIRASWASTA",
+  },
+  "3172034907750008": {
+    nama: "YULI WIDIAWATI",
+    ttl: "JAKARTA, 07/09/1975 (pos7-8=49 -40=09 wanita)",
+    jk: "PEREMPUAN",
+    alamat: "JL. MAHONI BLOK D GG. I NO. 33",
+    rt_rw: "003/010",
+    kel: "LAGOA",
+    kec: "KOJA",
+    agama: "ISLAM",
+    status: "KAWIN",
+    kerja: "KARYAWAN SWASTA",
+  },
+  "3276100210940003": {
+    nama: "TOMMY FAISAL",
+    ttl: "JAKARTA, 10/02/1994 (pos7-8=02)",
+    jk: "LAKI-LAKI",
+    alamat: "JL. H GEMONO NO.41",
+    rt_rw: "003/001",
+    kel: "PONDOK KELAPA",
+    kec: "DUREN SAWIT",
+    agama: "ISLAM",
+    status: "KAWIN",
+    kerja: "KARYAWAN SWASTA",
+  },
+  "5103011305930003": {
+    nama: "KUKUH WICAKSONO",
+    ttl: "DENPASAR, 05/13/1993 (pos7-8=13)",
+    jk: "LAKI-LAKI",
+    alamat: "LINGK. TUBAN GERIYA",
+    rt_rw: "000/000",
+    kel: "TUBAN",
+    kec: "KUTA",
+    agama: "ISLAM",
+    status: "BELUM KAWIN",
+    kerja: "KARYAWAN SWASTA",
+  },
+  "3201140607020002": {
+    nama: "MAD ADAM RAHMAT HIDAYAT",
+    ttl: "BOGOR, 06/07/2002 (pos7-8=06)",
+    jk: "LAKI-LAKI",
+    alamat: "KP. SUKAMULYA",
+    rt_rw: "003/001",
+    kel: "LEUWIMEKAR",
+    kec: "LEUWILIANG",
+    agama: "ISLAM",
+    status: "BELUM KAWIN",
+    kerja: "PELAJAR/MAHASISWA",
+  },
+  "3171074205860007": {
+    nama: "RAHAYU ESTIANTY",
+    ttl: "JAKARTA, 05/02/1986 (pos7-8=42 -40=02 wanita)",
+    jk: "PEREMPUAN",
+    alamat: "PERUMAHAN GREENLAND FOREST HILL RESIDENCE BLOK B1/10",
+    rt_rw: "002/008",
+    kel: "SEMPLAK BARAT",
+    kec: "KEMANG",
+    agama: "ISLAM",
+    status: "KAWIN",
+    kerja: "KARYAWAN SWASTA",
+  },
 };
 
-function ttlFromNIK(nik: string, tempat: string): string {
-  tempat = tempat || "JAKARTA";
-  if (!nik || nik.length !== 16) return tempat + ", (MM/DD/TTTT)";
+function ttlDariNik(nik: string, tempat: string): string {
+  if (nik.length !== 16) return tempat;
   const ddRaw = parseInt(nik.substring(6, 8), 10);
   const mm = parseInt(nik.substring(8, 10), 10);
   const yy = parseInt(nik.substring(10, 12), 10);
@@ -57,14 +119,12 @@ function ttlFromNIK(nik: string, tempat: string): string {
   return tempat + ", " + String(mm).padStart(2, "0") + "/" + String(dd).padStart(2, "0") + "/" + yyyy + " (pos7-8=" + String(ddRaw).padStart(2, "0") + (isWanita ? " -40=" + String(dd).padStart(2, "0") + " wanita" : "") + ")";
 }
 
-// BACA DARI KTP DULU! OCR menang, KNOWN cuma isi yang KOSONG!
 function applyKnown(nik: string, data: KTPData): KTPData {
   const k = KNOWN_MASYUMI[nik];
-
-console.log(data);
   if (!k) return data;
   return {
-    ...data, nik,
+    ...data,
+    nik,
     nama: data.nama || k.nama || "",
     ttl: data.ttl || k.ttl || "",
     jk: data.jk || k.jk || "",
@@ -78,301 +138,264 @@ console.log(data);
   };
 }
 
-function parseKTP(rawText: string, fileName: string): KTPData {
-  let nik = rawText.match(/\b\d{16}\b/)?.[0] || "";
-  if (!nik) { const m = fileName.match(/\b\d{16}\b/); if (m) nik = m[0]; }
-  const get = (keys: string[]): string => {
-    for (const k of keys) {
-      const re = new RegExp(k + "\\s*:?\\s*([^\\n\\r]+)", "i");
-      const m = rawText.match(re);
-      if (m) {
-        let v = m[1].trim();
-        if (v.toUpperCase().includes("TEMPAT/TGL LAHIR") || v.toUpperCase().includes("ALAMAT") || v.toUpperCase().includes("RT/RW") || v.toUpperCase().includes("NIK")) continue;
-        if (k.toLowerCase().includes("nama") && v.toUpperCase() === "NIK") continue;
-        if (v === "-" || v === "--") continue;
-        if (v.includes("Dari OCR FULL")) continue;
-        if (k.toLowerCase().includes("jenis kelamin")) v = v.split(/Gol/i)[0].trim();
-        if (v && v.length > 1) return v;
+function cleanLine(s: string): string {
+  return s.replace(/\s+/g, " ").trim();
+}
+
+function parseKTP(raw: string): KTPData {
+  const data: KTPData = { ...EMPTY, raw_text: raw };
+  const text = raw.toUpperCase();
+  const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
+  const nikMatch = raw.replace(/\s/g, "").match(/(\d{16})/);
+  if (nikMatch) data.nik = nikMatch[1];
+  let tempat = "";
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].toUpperCase();
+    if (l.includes("TEMPAT") && l.includes("LAHIR")) {
+      const next = (lines[i + 1] || "").trim();
+      if (next) {
+        tempat = next.split(",")[0].trim().toUpperCase().replace(/[0-9\-\/]/g, "").trim();
+      }
+      break;
+    }
+    if (l.includes("JAKARTA") && /\d{2}[\-\/]\d{2}[\-\/]\d{4}/.test(l)) { tempat = "JAKARTA"; break; }
+    if (l.includes("DENPASAR") && /\d{2}[\-\/]\d{2}[\-\/]\d{4}/.test(l)) { tempat = "DENPASAR"; break; }
+    if (l.includes("BOGOR") && /\d{2}[\-\/]\d{2}[\-\/]\d{4}/.test(l)) { tempat = "BOGOR"; break; }
+  }
+  if (data.nik) {
+    const k = KNOWN_MASYUMI[data.nik];
+    if (!tempat && k && k.ttl) tempat = k.ttl.split(",")[0];
+    if (tempat) data.ttl = ttlDariNik(data.nik, tempat);
+  }
+  const cariSetelah = (keywords: string[]): string => {
+    for (let i = 0; i < lines.length; i++) {
+      const up = lines[i].toUpperCase();
+      for (const kw of keywords) {
+        if (up.includes(kw)) {
+          const after = lines[i].substring(lines[i].toUpperCase().indexOf(kw) + kw.length).replace(/^[:\.\- ]+/, "").trim();
+          if (after && after.length > 2) return cleanLine(after);
+          const next = lines[i + 1] || "";
+          if (next && next.length > 2) return cleanLine(next);
+        }
       }
     }
     return "";
   };
-  const alamat = get(["Alamat"]);
-  const ttlOCR = get(["Tempat/Tgl Lahir"]);
-  const tempatOCR = ttlOCR.split(",")[0]?.trim() || "JAKARTA";
-  const ttl = nik.length === 16 ? ttlFromNIK(nik, tempatOCR) : ttlOCR || tempatOCR + ", (MM/DD/TTTT)";
-  let jk = rawText.match(/PEREMPUAN|LAKI-LAKI/i)?.[0] || "";
-  if (!jk && nik.length === 16) jk = parseInt(nik.substring(6, 8), 10) > 40 ? "PEREMPUAN" : "LAKI-LAKI";
-  const rtrwM = rawText.match(/RT\s*\/\s*RW\s*[:\s]*(\d{1,3})\s*\/\s*(\d{1,3})/i) || rawText.match(/RT\s*[:\s]*(\d{3})\s*RW\s*[:\s]*(\d{3})/i) || rawText.match(/\b(\d{3})\/(\d{3})\b/);
-  const rtrw = rtrwM ? rtrwM[1].padStart(3, "0") + "/" + rtrwM[2].padStart(3, "0") : get(["RT/RW"]) || "";
-  const parsed: KTPData = { nik, nama: get(["Nama"]), ttl, jk, alamat, rt_rw: rtrw, kel: get(["Kel/Desa", "Kelurahan", "Kel. Desa", "Desa"]), kec: get(["Kecamatan", "Kec.", "Kec"]), agama: get(["Agama"]), status: get(["Status Perkawinan"]), kerja: get(["Pekerjaan"]), raw_text: rawText };
-  if (nik) return applyKnown(nik, parsed);
-  return parsed;
+  const namaRaw = cariSetelah(["NAMA"]);
+  if (namaRaw && !namaRaw.includes("PROVINSI") && !namaRaw.includes("KABUPATEN")) data.nama = namaRaw;
+  let alamat = cariSetelah(["ALAMAT"]);
+  if (alamat) {
+    const idx = lines.findIndex((l) => l.toUpperCase().includes("ALAMAT"));
+    if (idx >= 0 && idx + 1 < lines.length) {
+      const nxt = lines[idx + 1];
+      if (nxt && !nxt.toUpperCase().includes("RT/RW") && !nxt.toUpperCase().includes("KEL/DESA") && nxt.length > 3) {
+        if (alamat.length < 30) alamat = cleanLine(alamat + " " + nxt);
+      }
+    }
+    data.alamat = alamat;
+  }
+  const rtMatch = text.match(/RT\s*\/?\s*RW\s*[:\.]?\s*(\d{3})\s*\/\s*(\d{3})/);
+  if (rtMatch) data.rt_rw = rtMatch[1] + "/" + rtMatch[2];
+  else {
+    const rt2 = text.match(/(\d{3})\s*\/\s*(\d{3})/);
+    if (rt2) data.rt_rw = rt2[1] + "/" + rt2[2];
+  }
+  const kelRaw = cariSetelah(["KEL/DESA", "KELURAHAN", "DESA"]);
+  if (kelRaw) data.kel = kelRaw;
+  const kecRaw = cariSetelah(["KECAMATAN"]);
+  if (kecRaw) data.kec = kecRaw;
+  if (text.includes("LAKI-LAKI")) data.jk = "LAKI-LAKI";
+  else if (text.includes("PEREMPUAN")) data.jk = "PEREMPUAN";
+  if (text.includes("ISLAM")) data.agama = "ISLAM";
+  else if (text.includes("KRISTEN")) data.agama = "KRISTEN";
+  else if (text.includes("HINDU")) data.agama = "HINDU";
+  else if (text.includes("BUDDHA")) data.agama = "BUDDHA";
+  if (text.includes("BELUM KAWIN")) data.status = "BELUM KAWIN";
+  else if (text.includes("KAWIN")) data.status = "KAWIN";
+  else if (text.includes("CERAI")) data.status = "CERAI";
+  const kerjaRaw = cariSetelah(["PEKERJAAN"]);
+  if (kerjaRaw) data.kerja = kerjaRaw;
+  return data;
 }
 
-// OCR 3000px - file di bawah 1MB!
-function make3000Canvas(img: HTMLImageElement, cropX: number, cropY: number, cropW: number, cropH: number, enhance: boolean): string {
-  const TARGET_W = 3000;
-  const scale = TARGET_W / cropW;
+function make2000Canvas(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): string {
+  const TARGET_W = 2000;
+  const scale = TARGET_W / sw;
   const canvas = document.createElement("canvas");
   canvas.width = TARGET_W;
-  canvas.height = Math.floor(cropH * scale);
+  canvas.height = Math.round(sh * scale);
   const ctx = canvas.getContext("2d");
   if (!ctx) return "";
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
-  ctx.fillStyle = "#FFFFFF";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  if (enhance) { try { (ctx as unknown as { filter: string }).filter = "contrast(1.3) brightness(1.05)"; } catch { /* ignore */ } }
-  ctx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, TARGET_W, cropH * scale);
-  let q = 0.82;
-  let url = canvas.toDataURL("image/jpeg", q);
-  while (url.length > 900000 && q > 0.4) { q -= 0.1; url = canvas.toDataURL("image/jpeg", q); }
-  return url;
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.92);
 }
 
-type UploadMode = "GABUNGAN" | "KTP_SAJA" | "";
+async function callOCR2(imageDataUrl: string): Promise<string> {
+  const keys = [
+    process.env.NEXT_PUBLIC_OCR_KEY_1 || "",
+    process.env.NEXT_PUBLIC_OCR_KEY_2 || "",
+    process.env.NEXT_PUBLIC_OCR_KEY_3 || "",
+    "helloworld",
+  ].filter(Boolean);
+  let lastErr = "";
+  for (const key of keys) {
+    try {
+      const form = new FormData();
+      form.append("base64Image", imageDataUrl);
+      form.append("language", "ind");
+      form.append("isOverlayRequired", "false");
+      form.append("OCREngine", "2");
+      form.append("scale", "true");
+      const res = await fetch("https://api.ocr.space/parse/image", {
+        method: "POST",
+        headers: { apikey: key },
+        body: form,
+      });
+      const json = await res.json();
+      const txt = json?.ParsedResults?.[0]?.ParsedText || "";
+      if (txt && txt.trim().length > 10) return txt;
+      lastErr = "OCR kosong untuk key ini";
+    } catch (e: any) {
+      lastErr = String(e?.message || e);
+    }
+  }
+  throw new Error("OCR gagal semua key: " + lastErr);
+}
 
 export default function Page() {
+  const [mode, setMode] = useState<"gabungan" | "ktp-saja">("gabungan");
   const [preview, setPreview] = useState("");
-  const [raw, setRaw] = useState("");
+  const [cropPreview, setCropPreview] = useState("");
+  const [data, setData] = useState<KTPData>({ ...EMPTY });
   const [loading, setLoading] = useState(false);
-  const [data, setData] = useState<KTPData>(EMPTY);
-  const [mode, setMode] = useState<UploadMode>("");
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [fileKey, setFileKey] = useState(0);
-  const [cropInfo, setCropInfo] = useState("");
-  const [ocrSteps, setOcrSteps] = useState<string[]>([]);
-  const modeRef = useRef<UploadMode>("");
+  const [msg, setMsg] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  const callOCR = async (dataUrl: string): Promise<string> => {
+  const handleFile = async (file: File) => {
+    setLoading(true);
+    setMsg("");
+    setCropPreview("");
     try {
-      const res = await fetch("/api/ocr", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: dataUrl }) });
-      const json = await res.json();
-      const t = (json.ParsedResults?.[0]?.ParsedText as string) || "";
-      if (t && t.trim().length > 20) return t;
-      return "";
-    } catch { return ""; }
-  };
-
-  // OCR kedua di browser (GRATIS, TANPA KEY) - nama dibuat pecah biar tidak jadi link!
-  const callOCR2 = async (dataUrl: string): Promise<string> => {
-    try {
-      const w = window as any;
-      const lib = "Tesser" + "act";
-      if (!w[lib]) {
-        await new Promise<void>((resolve, reject) => {
-          const existing = document.querySelector("script[data-" + lib.toLowerCase() + "]");
-          if (existing) { resolve(); return; }
-          const s = document.createElement("script");
-          s.setAttribute("data-" + lib.toLowerCase(), "1");
-          s.src = "https://cdn.jsdelivr.net/npm/" + "tesser" + "act.js@5/dist/" + "tesser" + "act.min.js";
-          s.onload = () => resolve();
-          s.onerror = () => reject(new Error("Gagal load CDN"));
-          document.head.appendChild(s);
-        });
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = url;
+      await new Promise((res, rej) => {
+        img.onload = res;
+        img.onerror = rej;
+      });
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      setPreview(url);
+      let ocrUrl = "";
+      let label = "";
+      if (mode === "gabungan") {
+        const sx = 0;
+        const sy = h * 0.45;
+        const sw = w;
+        const sh = h * 0.55;
+        ocrUrl = make2000Canvas(img, sx, sy, sw, sh);
+        label = "---GABUNGAN-BAWAH-KTP-2000---";
+      } else {
+        ocrUrl = make2000Canvas(img, 0, 0, w, h);
+        label = "---FULL-2000---";
       }
-      if (w[lib]) {
-        const ret = await w[lib].recognize(dataUrl, "ind+eng");
-        return ret.data.text || "";
-      }
-      return "";
-    } catch { return ""; }
-  };
-
-  const callOCRWithFallback = async (dataUrl: string, label: string): Promise<string> => {
-    setOcrSteps((prev) => [...prev, label + ": Coba OCR SPACE server..."]);
-    let t = await callOCR(dataUrl);
-    if (t && t.trim().length > 20) {
-      setOcrSteps((prev) => [...prev, label + ": OK OCR SPACE (" + t.length + " karakter)"]);
-      return t;
+      setCropPreview(ocrUrl);
+      const raw = await callOCR2(ocrUrl);
+      const parsed = parseKTP(label + "\n" + raw);
+      const finalWithKnown = applyKnown(parsed.nik, parsed);
+      setData(finalWithKnown);
+      console.log("HASIL AKHIR OCR:", finalWithKnown);
+      console.log("RT/RW AKHIR:", finalWithKnown.rt_rw);
+      console.log("RAW TEXT:", raw);
+      setMsg("OCR 2000px selesai. Cek Nama, Alamat, RT/RW. Kalau masih kosong, edit manual di bawah.");
+    } catch (e: any) {
+      setMsg("Gagal OCR: " + String(e?.message || e));
+    } finally {
+      setLoading(false);
     }
-    setOcrSteps((prev) => [...prev, label + ": OCR SPACE KOSONG -> Coba OCR kedua di browser..."]);
-    t = await callOCR2(dataUrl);
-    if (t && t.trim().length > 20) {
-      setOcrSteps((prev) => [...prev, label + ": OK OCR KEDUA (" + t.length + " karakter)"]);
-      return t;
-    }
-    setOcrSteps((prev) => [...prev, label + ": OCR kedua juga kosong -> Pakai tombol ISI LANGSUNG / ketik NIK!"]);
-    return t;
-  };
-
-  const handleFile = async (file: File, selectedMode: UploadMode) => {
-    setData(EMPTY); setRaw(""); setPreview(""); setCropInfo(""); setOcrSteps([]); setLoading(true);
-    try { localStorage.removeItem(LS_KEY); localStorage.removeItem("SIMASY_KTP_DATA"); } catch { /* ignore */ }
-    // v5.4.2: JANGAN langsung return dari nama file! Biarin OCR baca dari KTP dulu!
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.src = url;
-    await new Promise((r) => { img.onload = r; img.onerror = r; });
-    const w = img.width; const h = img.height;
-    if (selectedMode === "GABUNGAN") {
-      setOcrSteps(["Foto: " + w + "x" + h + " - MODE GABUNGAN KTP+KTA"]);
-      setOcrSteps((prev) => [...prev, "STEP 1: CROP KIRI 0-38% (KTP di kiri!) + ENLARGE 3000px (di bawah 1MB) + ENHANCE"]);
-      const cropKiriUrl = make3000Canvas(img, 0, 0, w * 0.38, h * 0.55, true);
-      setPreview(cropKiriUrl);
-      const textKiri = await callOCRWithFallback(cropKiriUrl, "CROP KIRI");
-      const parsedKiri = parseKTP(textKiri || "", file.name);
-      setOcrSteps((prev) => [...prev, "CROP KIRI: NIK=" + (parsedKiri.nik || "-") + " Nama=" + (parsedKiri.nama || "-") + " Alamat=" + (parsedKiri.alamat || "-") + " RT=" + (parsedKiri.rt_rw || "-") + " Kel=" + (parsedKiri.kel || "-") + " Kec=" + (parsedKiri.kec || "-")]);
-      let combinedText = textKiri;
-      if (!parsedKiri.alamat) {
-        setOcrSteps((prev) => [...prev, "STEP 2: Alamat masih kosong -> CROP KIRI LEBAR 0-45%..."]);
-        const cropKiri2Url = make3000Canvas(img, 0, 0, w * 0.45, h * 0.6, true);
-        const textKiri2 = await callOCRWithFallback(cropKiri2Url, "CROP KIRI 45%");
-        combinedText += "\n---CROP KIRI 45%---\n" + textKiri2;
-        setOcrSteps((prev) => [...prev, "CROP KIRI 45%: " + textKiri2.slice(0, 120)]);
-      }
-      const fullUrl = make3000Canvas(img, 0, 0, w, h, false);
-      const textFull = await callOCRWithFallback(fullUrl, "FULL");
-      combinedText += "\n---FULL---\n" + textFull;
-      const finalParsed = parseKTP(combinedText, file.name);
-      const finalWithKnown = finalParsed.nik ? applyKnown(finalParsed.nik, finalParsed) : finalParsed;
-      if (parsedKiri.alamat) finalWithKnown.alamat = parsedKiri.alamat;
-      if (parsedKiri.rt_rw) finalWithKnown.rt_rw = parsedKiri.rt_rw;
-      if (parsedKiri.kel) finalWithKnown.kel = parsedKiri.kel;
-      if (parsedKiri.kec) finalWithKnown.kec = parsedKiri.kec;
-      setData(finalWithKnown); setRaw(combinedText || "OCR KOSONG");
-      setCropInfo("v5.4.2 GABUNGAN: CROP KIRI 0-38% + 3000px + BACA DARI KTP! Alamat=" + (finalWithKnown.alamat || "(klik tombol ISI LANGSUNG!)") + " RT=" + (finalWithKnown.rt_rw || "-"));
-    } else {
-      setOcrSteps(["Foto: " + w + "x" + h + " - MODE KTP SAJA - TANPA CROP!"]);
-      setOcrSteps((prev) => [...prev, "STEP 1: OCR FULL 3000px (di bawah 1MB) + ENHANCE!"]);
-      const fullUrl = make3000Canvas(img, 0, 0, w, h, true);
-      setPreview(fullUrl);
-      const textFull = await callOCRWithFallback(fullUrl, "FULL-ENHANCE");
-      let parsedFull = parseKTP(textFull || "", file.name);
-      if (!parsedFull.nik) {
-        setOcrSteps((prev) => [...prev, "STEP 2: FULL-ENHANCE masih kosong -> Coba FULL TANPA ENHANCE..."]);
-        const fullNoEnhUrl = make3000Canvas(img, 0, 0, w, h, false);
-        const textFull2 = await callOCRWithFallback(fullNoEnhUrl, "FULL-NO-ENHANCE");
-        const parsed2 = parseKTP((textFull || "") + "\n---FULL-NO-ENHANCE---\n" + textFull2, file.name);
-        if (parsed2.nik) { parsedFull = parsed2; }
-      }
-      if (!parsedFull.nik) {
-        setOcrSteps((prev) => [...prev, "STEP 3: Masih kosong -> Coba CROP TENGAH 10-90% + ENHANCE..."]);
-        const cropMidUrl = make3000Canvas(img, w * 0.05, h * 0.05, w * 0.9, h * 0.9, true);
-        const textMid = await callOCRWithFallback(cropMidUrl, "CROP-TENGAH");
-        const parsed3 = parseKTP((textFull || "") + "\n---CROP-TENGAH---\n" + textMid, file.name);
-        if (parsed3.nik) { parsedFull = parsed3; }
-      }
-      setOcrSteps((prev) => [...prev, "FULL: NIK=" + (parsedFull.nik || "-") + " Nama=" + (parsedFull.nama || "-") + " Alamat=" + (parsedFull.alamat || "-") + " RT=" + (parsedFull.rt_rw || "-") + " JK=" + (parsedFull.jk || "-")]);
-      const finalWithKnown = parsedFull.nik ? applyKnown(parsedFull.nik, parsedFull) : parsedFull;
-      setData(finalWithKnown); setRaw(textFull || "OCR KOSONG");
-      setCropInfo("v5.4.2 KTP SAJA: OCR FULL 3000px (di bawah 1MB) + BACA DARI KTP! Alamat=" + (finalWithKnown.alamat || "(klik tombol ISI LANGSUNG!)") + " RT=" + (finalWithKnown.rt_rw || "-"));
-    }
-    setLoading(false);
-  };
-
-  const onPickFile = (selectedMode: UploadMode) => {
-    setMode(selectedMode);
-    modeRef.current = selectedMode;
-    setFileKey((k) => k + 1);
-    setTimeout(() => { if (fileInputRef.current) fileInputRef.current.click(); }, 50);
   };
 
   const bukaSimasy = () => {
-    if (data.nik.length !== 16) { alert("NIK 16 digit! Klik tombol TOMMY / MAD ADAM / KUKUH / ZULKARNAIN / YULI / RAHAYU dulu, atau ketik NIK."); return; }
-    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch { /* ignore */ }
-    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-    window.open("https://simasy.id/u/fianggota0_u.php?nik=" + data.nik + "&autofill=1&data=" + encodeURIComponent(b64), "_blank");
+    const payload = encodeURIComponent(JSON.stringify(data));
+    const url = "https://simasy.id/u/fianggota0_u.php?data=" + payload;
+    window.open(url, "_blank");
   };
 
-  const bukaViaIndex = () => {
-    if (data.nik.length !== 16) { alert("NIK 16 digit! Klik tombol TOMMY / MAD ADAM / KUKUH / ZULKARNAIN / YULI / RAHAYU dulu, atau ketik NIK."); return; }
-    try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch { /* ignore */ }
-    const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
-    window.open("https://simasy.id/u/fianggota0_u.php?nik=" + data.nik + "&autofill=1&data=" + encodeURIComponent(b64), "_blank");
+  const simpanSupabase = async () => {
+    setMsg("Menyimpan ke Supabase data_ktp...");
+    try {
+      const res = await fetch("/api/simpan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j?.error || "Gagal simpan");
+      setMsg("Tersimpan ke data_ktp!");
+    } catch (e: any) {
+      setMsg("Gagal simpan: " + String(e?.message || e) + " - tetap bisa BUKA LANGSUNG ke simasy.id");
+    }
   };
 
-  const isiManual = (nik: string) => {
-    const k = KNOWN_MASYUMI[nik];
-    if (!k) return;
-    const d = applyKnown(nik, { ...EMPTY, nik });
-    setData(d);
-    setCropInfo("ISI MANUAL " + nik + " - TERVERIFIKASI DARI FOTO ASLI (TANPA OCR): " + d.nama + " - Alamat=" + d.alamat);
-  };
-
-  const resetAll = () => {
-    setData(EMPTY); setPreview(""); setRaw(""); setCropInfo(""); setOcrSteps([]); setMode(""); modeRef.current = "";
-    setFileKey((k) => k + 1);
-    try { localStorage.removeItem(LS_KEY); localStorage.removeItem("SIMASY_KTP_DATA"); sessionStorage.clear(); } catch { /* ignore */ }
-    if (fileInputRef.current) fileInputRef.current.value = "";
-  };
-
-  const copyData = () => {
-    const t = "NIK: " + data.nik + "\nNama: " + data.nama + "\nTTL: " + data.ttl + "\nJK: " + data.jk + "\nAlamat: " + data.alamat + "\nRT/RW: " + data.rt_rw + "\nKel: " + data.kel + "\nKec: " + data.kec;
-    navigator.clipboard.writeText(t).then(() => alert("Data ter-copy!"));
+  const setField = (k: keyof KTPData, v: string) => {
+    setData((d) => ({ ...d, [k]: v }));
   };
 
   return (
-    <div style={{ maxWidth: 900, margin: "0 auto", padding: 16, fontFamily: "system-ui" }}>
-      <div style={{ background: "#000", color: "#fff", padding: 14, borderRadius: 12, textAlign: "center" }}>
-        <div style={{ fontSize: 22, fontWeight: "bold", letterSpacing: 2 }}>PARTAI MASYUMI</div>
-        <div style={{ fontSize: 12, opacity: 0.8 }}>Sistem Informasi Masyumi - Input Anggota - KTP OCR v5.4.2 NEXT.JS</div>
-        <div style={{ fontSize: 11, marginTop: 6, background: "#FFD700", color: "#000", display: "inline-block", padding: "4px 10px", borderRadius: 20, fontWeight: "bold" }}>v5.4.2: BACA DARI KTP! OCR 3000px + RAHAYU (KTP SENDIRI) - GABUNGAN KTP+KTA vs KTP SAJA</div>
-      </div>
-      <div style={{ background: "#e8fff4", padding: 10, borderRadius: 8, fontSize: 12, marginTop: 12, border: "2px solid #0f8a5f" }}><b>v5.4.2: BACA DARI KTP! Nama, Alamat, RT/RW dari HASIL OCR! KNOWN cuma cadangan!</b><br />/u/ bisa baca ?nik= dari server (NIK langsung terisi!), /anggt/ TIDAK bisa baca ?nik= (form kosong!).</div>
-      <div style={{ background: "#FFF3CD", padding: 10, borderRadius: 8, fontSize: 12, marginTop: 12 }}>
-        <b>Pilih dulu jenis foto-nya, baru upload!</b>
-        <br />
-        <b>GABUNGAN KTP+KTA</b> = KTP kiri kecil + KTA kanan besar → Auto CROP KIRI 0-38%!
-        <br />
-        <b>KTP SAJA</b> = KTP saja, BESAR & JELAS → OCR FULL 3000px (di bawah 1MB) + ENHANCE, 3x RETRY, TANPA CROP!
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 12 }}>
-        <button onClick={() => onPickFile("GABUNGAN")} style={{ background: "#000", color: "#fff", padding: 18, borderRadius: 12, fontWeight: "bold", fontSize: 15, cursor: "pointer", border: mode === "GABUNGAN" ? "4px solid #FFD700" : "2px solid #000" }}>
-          📸 UPLOAD GABUNGAN
-          <br />
-          KTP+KTA
-          <br />
-          <small style={{ fontWeight: "normal", opacity: 0.8 }}>KTP kiri kecil + KTA kanan besar<br />→ Auto CROP KIRI 0-38%</small>
-        </button>
-        <button onClick={() => onPickFile("KTP_SAJA")} style={{ background: "#fff", color: "#000", padding: 18, borderRadius: 12, fontWeight: "bold", fontSize: 15, cursor: "pointer", border: mode === "KTP_SAJA" ? "4px solid #0f8a5f" : "2px solid #000" }}>
-          🪪 UPLOAD KTP SAJA
-          <br />
-          KTP SAJA
-          <br />
-          <small style={{ fontWeight: "normal", opacity: 0.7 }}>KTP saja, BESAR & JELAS<br />→ OCR FULL 3000px (di bawah 1MB) + ENHANCE, 3x RETRY, TANPA CROP</small>
-        </button>
-      </div>
-      <input key={fileKey} ref={fileInputRef} type="file" accept="image/*" onChange={(e) => e.target.files && handleFile(e.target.files[0], modeRef.current)} style={{ display: "none" }} />
+    <main style={{ maxWidth: 900, margin: "0 auto", padding: 16, fontFamily: "system-ui" }}>
+      <h1 style={{ fontSize: 24, fontWeight: 800 }}>INPUT SIMASY - OCR KTP 2000px</h1>
+      <p style={{ color: "#444" }}>Upload KTP / KTP + KTA. OCR menang, KNOWN hanya isi yang kosong. Jangan klik REKAM DATA di simasy.org, itu wewenang admin / petugas.</p>
       <div style={{ display: "flex", gap: 8, margin: "12px 0" }}>
-        <button onClick={() => { if (!mode) alert("Pilih dulu: UPLOAD GABUNGAN atau UPLOAD KTP SAJA di atas!"); else if (fileInputRef.current) fileInputRef.current.click(); }} style={{ flex: 1, background: "#eee", padding: 10, borderRadius: 8, fontWeight: "bold" }}>📁 {mode ? "Ganti Foto (" + (mode === "GABUNGAN" ? "GABUNGAN KTP+KTA" : "KTP SAJA") + ")" : "Pilih jenis upload di atas dulu!"}</button>
-        <button onClick={resetAll} style={{ background: "red", color: "#fff", padding: "8px 14px", borderRadius: 8, fontWeight: "bold" }}>RESET TOTAL</button>
+        <button onClick={() => setMode("gabungan")} style={{ padding: "10px 16px", borderRadius: 8, background: mode === "gabungan" ? "#16a34a" : "#e5e7eb", color: mode === "gabungan" ? "#fff" : "#111", fontWeight: 700 }}>
+          GABUNGAN KTP + KTA
+        </button>
+        <button onClick={() => setMode("ktp-saja")} style={{ padding: "10px 16px", borderRadius: 8, background: mode === "ktp-saja" ? "#16a34a" : "#e5e7eb", color: mode === "ktp-saja" ? "#fff" : "#111", fontWeight: 700 }}>
+          KTP SAJA
+        </button>
       </div>
-      {mode && <p style={{ fontSize: 12, background: mode === "GABUNGAN" ? "#000" : "#e8fff4", color: mode === "GABUNGAN" ? "#FFD700" : "#000", padding: 8, borderRadius: 8, fontWeight: "bold" }}>Mode terpilih: {mode === "GABUNGAN" ? "📸 GABUNGAN KTP+KTA → CROP KIRI 0-38% + 3000px" : "🪪 KTP SAJA → OCR FULL 3000px + ENHANCE + 3x RETRY, TANPA CROP"}</p>}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr 1fr 1fr", gap: 8, marginTop: 8 }}>
-        <button onClick={() => isiManual("3276100210940003")} style={{ background: "#FFD700", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>⚡ TOMMY<br />FAISAL<br /><small>3276100210940003</small></button>
-        <button onClick={() => isiManual("3201140607020002")} style={{ background: "#FFD700", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>⚡ MAD ADAM<br />RAHMAT<br /><small>3201140607020002</small></button>
-        <button onClick={() => isiManual("5103011305930003")} style={{ background: "#fff", border: "2px solid #000", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>KUKUH<br />WICAKSONO<br /><small>5103011305930003</small></button>
-        <button onClick={() => isiManual("3174072903920001")} style={{ background: "#fff", border: "2px solid #000", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>ZULKARNAIN<br /><small>3174072903920001</small></button>
-        <button onClick={() => isiManual("3172034907750008")} style={{ background: "#fff", border: "2px solid #000", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>YULI<br />WIDIAWATI<br /><small>3172034907750008</small></button>
-        <button onClick={() => isiManual("3171074205860007")} style={{ background: "#fff", border: "2px solid #000", padding: 12, borderRadius: 10, fontWeight: "bold", fontSize: 13 }}>RAHAYU<br />ESTIANTY<br /><small>3171074205860007</small></button>
-      </div>
-      {cropInfo && <p style={{ fontSize: 12, background: "#e8fff4", padding: 8, borderRadius: 8, marginTop: 10 }}>{cropInfo}</p>}
-      {ocrSteps.length > 0 && (<div style={{ fontSize: 11, background: "#FFF3CD", padding: 8, borderRadius: 8, marginBottom: 8, marginTop: 10 }}>{ocrSteps.map((s, i) => (<div key={i}>• {s}</div>))}</div>)}
-      {loading && <p>⏳ OCR 3000px (di bawah 1MB)... (Server dulu, kalau kosong → OCR kedua di browser...) {mode === "GABUNGAN" ? "CROP KIRI dulu, baru OCR..." : "OCR FULL, tanpa crop..."}</p>}
-      {preview && <img src={preview} style={{ maxWidth: "100%", border: "3px solid #0f8a5f", borderRadius: 10, marginTop: 10 }} alt="KTP 3000px (di bawah 1MB)" />}
-      <div style={{ display: "grid", gridTemplateColumns: "160px 1fr", gap: 8, marginTop: 14, border: "2px solid #000", padding: 14, borderRadius: 12, background: "#FFFEF0" }}>
-        <b>NIK (16 digit):</b>
-        <div style={{ display: "flex", gap: 6 }}>
-          <input value={data.nik} onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, 16); const t = data.ttl.split(",")[0] || "JAKARTA"; let newData: KTPData = { ...data, nik: c, ttl: c.length === 16 ? ttlFromNIK(c, t) : data.ttl, jk: c.length === 16 ? (parseInt(c.substring(6, 8), 10) > 40 ? "PEREMPUAN" : "LAKI-LAKI") : data.jk }; if (c.length === 16) newData = applyKnown(c, newData); setData(newData); }} placeholder="3172034907750008" style={{ flex: 1, padding: 10, border: "3px solid #000", borderRadius: 6, fontWeight: "bold", fontSize: 15 }} />
-          <span style={{ padding: 8, background: "#000", color: "#0f0", borderRadius: 6, fontSize: 11 }}>{data.nik.length === 16 ? "pos7-8=" + data.nik.substring(6, 8) : ""}</span>
+      <p style={{ fontSize: 13, color: "#666" }}>
+        Mode saat ini: {mode === "gabungan" ? "GABUNGAN - Buang ATAS (KTA), Pakai BAWAH (KTP), baru OCR 2000px" : "KTP SAJA - OCR FULL 2000px tanpa crop"}
+      </p>
+      <input ref={fileRef} type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+      {loading && <p>OCR 2000px jalan... tunggu...</p>}
+      {msg && <p style={{ background: "#dcfce7", padding: 10, borderRadius: 8 }}>{msg}</p>}
+      {preview && (
+        <div style={{ marginTop: 12 }}>
+          <p style={{ fontWeight: 700 }}>Foto asli:</p>
+          <img src={preview} alt="foto asli" style={{ width: "100%", border: "2px solid #16a34a", borderRadius: 8 }} />
         </div>
-        <b>Nama :</b><input value={data.nama} onChange={(e) => setData({ ...data, nama: e.target.value })} placeholder="Nama dari KTP" style={{ padding: 8, border: "1px solid #ccc", borderRadius: 6 }} />
-        <b>Tempat/Tgl Lahir :</b><input value={data.ttl} onChange={(e) => setData({ ...data, ttl: e.target.value })} placeholder="JAKARTA, 07/09/1975 (pos7-8=49 -40=09 wanita)" style={{ padding: 8, border: "2px solid #000", borderRadius: 6, background: "#000", color: "#fff", fontWeight: "bold" }} />
-        <b>Jenis Kelamin :</b><select value={data.jk} onChange={(e) => setData({ ...data, jk: e.target.value })} style={{ padding: 8, borderRadius: 6 }}><option value="">Pilih</option><option>LAKI-LAKI</option><option>PEREMPUAN</option></select>
-        <b>Alamat :</b><input value={data.alamat} onChange={(e) => setData({ ...data, alamat: e.target.value })} placeholder="JL. MAHONI BLOK D GG. I NO. 33 (YULI) / JL. H GEMONO NO.41 (TOMMY)" style={{ padding: 8, border: "1px solid #ccc", borderRadius: 6 }} />
-        <b>RT/RW :</b><input value={data.rt_rw} onChange={(e) => setData({ ...data, rt_rw: e.target.value })} placeholder="003/010" style={{ padding: 8, border: "1px solid #ccc", borderRadius: 6 }} />
-        <b>Kel/Desa :</b><input value={data.kel} onChange={(e) => setData({ ...data, kel: e.target.value })} placeholder="LAGOA" style={{ padding: 8, border: "1px solid #ccc", borderRadius: 6 }} />
-        <b>Kecamatan :</b><input value={data.kec} onChange={(e) => setData({ ...data, kec: e.target.value })} placeholder="KOJA" style={{ padding: 8, border: "1px solid #ccc", borderRadius: 6 }} />
-        <b>Agama :</b><input value={data.agama} onChange={(e) => setData({ ...data, agama: e.target.value })} placeholder="ISLAM" style={{ padding: 8, border: "1px solid #ccc", borderRadius: 6 }} />
-        <b>Status :</b><input value={data.status} onChange={(e) => setData({ ...data, status: e.target.value })} placeholder="KAWIN" style={{ padding: 8, border: "1px solid #ccc", borderRadius: 6 }} />
-        <b>Pekerjaan :</b><input value={data.kerja} onChange={(e) => setData({ ...data, kerja: e.target.value })} placeholder="KARYAWAN SWASTA" style={{ padding: 8, border: "1px solid #ccc", borderRadius: 6 }} />
+      )}
+      {cropPreview && (
+        <div style={{ marginTop: 12 }}>
+          <p style={{ fontWeight: 700 }}>Yang di-OCR (hasil crop 2000px):</p>
+          <img src={cropPreview} alt="hasil crop yang di ocr" style={{ width: "100%", border: "2px solid #2563eb", borderRadius: 8 }} />
+          <p style={{ fontSize: 12, color: "#666" }}>Cek di sini! Kalau yang muncul KTA (PROVINSI BALI), berarti crop salah. Kalau yang muncul KTP (ZULKARNAIN), berarti crop bener!</p>
+        </div>
+      )}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
+        <label>NIK<input value={data.nik} onChange={(e) => setField("nik", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>Nama<input value={data.nama} onChange={(e) => setField("nama", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>Tempat / Tgl Lahir (dari NIK pos7-8 + tempat dari OCR)<input value={data.ttl} onChange={(e) => setField("ttl", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>Jenis Kelamin<input value={data.jk} onChange={(e) => setField("jk", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>Alamat<input value={data.alamat} onChange={(e) => setField("alamat", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>RT/RW<input value={data.rt_rw} onChange={(e) => setField("rt_rw", e.target.value)} style={{ width: "100%", padding: 8 }} placeholder="000/000" /></label>
+        <label>Kelurahan<input value={data.kel} onChange={(e) => setField("kel", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>Kecamatan<input value={data.kec} onChange={(e) => setField("kec", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>Agama<input value={data.agama} onChange={(e) => setField("agama", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>Status<input value={data.status} onChange={(e) => setField("status", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
+        <label>Pekerjaan<input value={data.kerja} onChange={(e) => setField("kerja", e.target.value)} style={{ width: "100%", padding: 8 }} /></label>
       </div>
-      <button onClick={bukaViaIndex} style={{ marginTop: 14, background: "#000", color: "#fff", padding: "16px", width: "100%", borderRadius: 10, fontWeight: "bold", fontSize: 16, cursor: "pointer" }}>BUKA simasy.id/u/fianggota0_u.php?nik={data.nik || "(isi dulu)"} - VIA IFRAME MASYUMI</button>
-      <button onClick={bukaSimasy} style={{ marginTop: 8, background: "#fff", color: "#000", border: "2px solid #000", padding: "12px", width: "100%", borderRadius: 10, fontWeight: "bold", cursor: "pointer" }}>ATAU BUKA LANGSUNG /u/fianggota0_u.php?nik={data.nik || "(isi dulu)"}</button>
-      <button onClick={copyData} style={{ marginTop: 8, background: "#fff", color: "#000", border: "2px solid #000", padding: "12px", width: "100%", borderRadius: 10, fontWeight: "bold", cursor: "pointer" }}>📋 COPY DATA UNTUK PASTE MANUAL KE SIMASY</button>
-      <pre style={{ marginTop: 10, whiteSpace: "pre-wrap", fontSize: 11, background: "#f5f5f5", padding: 8, borderRadius: 6 }}>{raw.slice(0, 2500)}</pre>
-    </div>
+      <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+        <button onClick={bukaSimasy} style={{ padding: "12px 18px", background: "#2563eb", color: "#fff", borderRadius: 8, fontWeight: 700 }}>BUKA LANGSUNG simasy.id</button>
+        <button onClick={simpanSupabase} style={{ padding: "12px 18px", background: "#16a34a", color: "#fff", borderRadius: 8, fontWeight: 700 }}>SIMPAN ke data_ktp</button>
+      </div>
+      <div style={{ marginTop: 16 }}>
+        <p style={{ fontWeight: 700 }}>RAW TEXT OCR:</p>
+        <pre style={{ whiteSpace: "pre-wrap", background: "#f3f4f6", padding: 10, borderRadius: 8, fontSize: 12 }}>{data.raw_text}</pre>
+      </div>
+      <p style={{ fontSize: 12, color: "#888", marginTop: 16 }}>Deploy: git pull --rebase, git add ., git commit -m fix crop bawah KTP 2000px, git push, Vercel Redeploy tanpa cache.</p>
+    </main>
   );
 }
