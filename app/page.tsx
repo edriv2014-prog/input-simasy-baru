@@ -222,7 +222,7 @@ function parseKTP(raw: string): KTPData {
 
 
 function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): string {
-  const TARGET_W = 00;
+  const TARGET_W = 1500;
   const scale = TARGET_W / sw;
   const canvas = document.createElement("canvas");
   canvas.width = TARGET_W;
@@ -252,7 +252,7 @@ async function callOCR2(imageDataUrl: string): Promise<string> {
       });
       const json = await res.json();
       const txt = json?.ParsedResults?.[0]?.ParsedText || "";
-	console.log("txt=",txt)
+	console.log("",txt)
       console.log("OCR.Space Engine " + engine + " panjang:", txt.length, "isi:", txt.slice(0, 200));
       if (txt && txt.trim().length > 10) return txt;
     } catch (e) {
