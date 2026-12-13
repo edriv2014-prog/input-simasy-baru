@@ -271,7 +271,7 @@ console.log("rawKeys==",rawKeys);
 
         const json = await res.json();
         const txt = json?.ParsedResults?.[0]?.ParsedText || "";
-        console.log(res);
+        console.log("console.log(json)",json);
         console.log("Coba Engine " + engine + " Key " + key.slice(0, 4) + "xxx panjang: " + txt.length);
 
         // Kalau berhasil, langsung RETURN! Berhenti! Gak lanjut loop!
