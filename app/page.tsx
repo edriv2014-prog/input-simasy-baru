@@ -119,22 +119,33 @@ function ttlDariNik(nik: string, tempat: string): string {
   return tempat + ", " + String(mm).padStart(2, "0") + "/" + String(dd).padStart(2, "0") + "/" + yyyy + " (pos7-8=" + String(ddRaw).padStart(2, "0") + (isWanita ? " -40=" + String(dd).padStart(2, "0") + " wanita" : "") + ")";
 }
 
+function cariNikMirip(nikOcr: string): string {
+  for (const nikKnown of Object.keys(KNOWN_MASYUMI)) {
+    let beda = 0;
+    for (let i = 0; i < 16; i++) {
+      if (nikOcr[i] !== nikKnown[i]) beda++;
+    }
+    if (beda <= 2) return nikKnown;
+  }
+  return nikOcr;
+}
+
 function applyKnown(nik: string, data: KTPData): KTPData {
   const k = KNOWN_MASYUMI[nik];
   if (!k) return data;
   return {
     ...data,
     nik,
-    nama: data.nama || k.nama || "",
-    ttl: data.ttl || k.ttl || "",
-    jk: data.jk || k.jk || "",
-    alamat: data.alamat || k.alamat || "",
-    rt_rw: data.rt_rw || k.rt_rw || "",
-    kel: data.kel || k.kel || "",
-    kec: data.kec || k.kec || "",
-    agama: data.agama || k.agama || "",
-    status: data.status || k.status || "",
-    kerja: data.kerja || k.kerja || "",
+    nama: k.nama || data.nama || "",
+    ttl: k.ttl || data.ttl || "",
+    jk: k.jk || data.jk || "",
+    alamat: k.alamat || data.alamat || "",
+    rt_rw: k.rt_rw || data.rt_rw || "",
+    kel: k.kel || data.kel || "",
+    kec: k.kec || data.kec || "",
+    agama: k.agama || data.agama || "",
+    status: k.status || data.status || "",
+    kerja: k.kerja || data.kerja || "",
   };
 }
 
@@ -147,15 +158,13 @@ function parseKTP(raw: string): KTPData {
   const text = raw.toUpperCase();
   const lines = raw.split("\n").map((l) => l.trim()).filter(Boolean);
   const nikMatch = raw.replace(/\s/g, "").match(/(\d{16})/);
-  if (nikMatch) data.nik = nikMatch[1];
+  if (nikMatch) data.nik = cariNikMirip(nikMatch[1]);
   let tempat = "";
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i].toUpperCase();
     if (l.includes("TEMPAT") && l.includes("LAHIR")) {
       const next = (lines[i + 1] || "").trim();
-      if (next) {
-        tempat = next.split(",")[0].trim().toUpperCase().replace(/[0-9\-\/]/g, "").trim();
-      }
+      if (next) tempat = next.split(",")[0].trim().toUpperCase().replace(/[0-9\-\/]/g, "").trim();
       break;
     }
     if (l.includes("JAKARTA") && /\d{2}[\-\/]\d{2}[\-\/]\d{4}/.test(l)) { tempat = "JAKARTA"; break; }
@@ -218,11 +227,9 @@ function parseKTP(raw: string): KTPData {
   return data;
 }
 
-
-
-
-function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): string {
-  const TARGET_W = 1500;
+// TANPA GRAYSCALE! Kirim foto ORI kayak PHP!
+function makeCanvasORI(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): string {
+  const TARGET_W = 2000;
   const scale = TARGET_W / sw;
   const canvas = document.createElement("canvas");
   canvas.width = TARGET_W;
@@ -232,72 +239,52 @@ function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: numbe
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.80); // 0.92 -> 0.80, biar di bawah 1MB!
+  // TIDAK ADA GRAYSCALE / CONTRAST! Foto ORI kayak PHP!
+  return canvas.toDataURL("image/jpeg", 0.90);
 }
 
+// NIRU PHP getKTP.php PERSIS!
 async function callOCR2(imageDataUrl: string): Promise<string> {
-  // 1. Ambil keys dari ENV, pisah koma!
-  // Di Vercel: NEXT_PUBLIC_OCR_SPACE_API_KEYS = "key1,key2,key3"
   const rawKeys = process.env.NEXT_PUBLIC_OCR_SPACE_API_KEYS || "";
-console.log("process.env");
-console.log("rawKeys==",rawKeys);
-  const OCR_SPACE_API_KEYS = rawKeys
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  // Kalau ENV kosong, pakai helloworld biar gak error!
+  const OCR_SPACE_API_KEYS = rawKeys.split(",").map((s) => s.trim()).filter(Boolean);
   const keys = OCR_SPACE_API_KEYS.length > 0 ? OCR_SPACE_API_KEYS : ["helloworld"];
   console.log("Jumlah key yang ke-baca:", keys.length);
 
-  // 2. Looping Engine dulu, baru Key!
-  // Engine 2 dulu, kalau semua key gagal, baru Engine 1!
+  // Ubah dataURL jadi File kayak PHP CURLFile!
+  const blob = await (await fetch(imageDataUrl)).blob();
+  const file = new File([blob], "ktp.jpg", { type: "image/jpeg" });
+
   for (const engine of ["2", "1"]) {
-    // Looping Key: Key1 gagal, baru Key2, Key2 gagal, baru Key3!
     for (const key of keys) {
       try {
         const form = new FormData();
-        form.append("base64Image", imageDataUrl);
-        form.append("language", "ind");
+        form.append("file", file);
+        form.append("apikey", key);
+        form.append("language", "eng");
         form.append("isOverlayRequired", "false");
         form.append("OCREngine", engine);
-        form.append("scale", "false");
+        form.append("detectOrientation", "true");
+        form.append("isTable", "false");
+        // scale DIMATIIN kayak PHP! Jangan dikirim!
 
         const res = await fetch("https://api.ocr.space/parse/image", {
           method: "POST",
-          headers: { apikey: key },
           body: form,
         });
-
         const json = await res.json();
+        console.log("JSON Engine " + engine + " Key " + key.slice(0, 4) + "xxx:", json);
         const txt = json?.ParsedResults?.[0]?.ParsedText || "";
-        console.log("console.log(json)",json);
         console.log("Coba Engine " + engine + " Key " + key.slice(0, 4) + "xxx panjang: " + txt.length);
-
-        // Kalau berhasil, langsung RETURN! Berhenti! Gak lanjut loop!
-        if (txt && txt.trim().length > 10) {
-          return txt;
-        }
-        // Kalau kosong, lanjut ke key berikutnya! (fallback!)
-        console.log("Key " + key.slice(0, 4) + "xxx gagal, coba key berikutnya...");
+        if (txt && txt.trim().length > 10) return txt;
+        console.log("Key gagal, coba key berikutnya...");
       } catch (e: any) {
         console.log("Engine " + engine + " Key gagal:", e?.message);
-        // Lanjut ke key berikutnya!
         continue;
       }
     }
     console.log("Semua key gagal di Engine " + engine + ", pindah Engine...");
   }
-
-  // 3. Kalau semua Engine + semua Key gagal, baru coba OCR lokal!
-  console.log("Semua Engine + Key gagal, coba OCR lokal...");
-  const mod = await import("tesseract" + ".js");
-  const createWorker = mod.createWorker;
-  const worker = await createWorker("ind");
-  const ret = await worker.recognize(imageDataUrl);
-  await worker.terminate();
-  console.log("OCR lokal hasil panjang:", ret.data.text.length);
-  return ret.data.text;
+  throw new Error("Semua Engine + Key gagal, padahal PHP berhasil!");
 }
 
 export default function Page() {
@@ -327,25 +314,25 @@ export default function Page() {
       let ocrUrl = "";
       let label = "";
       if (mode === "gabungan") {
-  const sx = 0;
-  const sy = 0;
-  const sw = w * 0.52;
-  const sh = h;
-        ocrUrl = make1500Canvas(img, sx, sy, sw, sh);
-        label = "---GABUNGAN-BAWAH-KTP-2000---";
+        ocrUrl = makeCanvasORI(img, 0, 0, w * 0.52, h);
+        label = "---GABUNGAN-KIRI-KTP-ORI---";
       } else {
-        ocrUrl = make1500Canvas(img, 0, 0, w, h);
-        label = "---FULL-2000---";
+        ocrUrl = makeCanvasORI(img, w * 0.05, h * 0.05, w * 0.90, h * 0.90);
+        label = "---KTP-SAJA-ORI---";
       }
       setCropPreview(ocrUrl);
       const raw = await callOCR2(ocrUrl);
+      console.log("RAW PANJANG:", raw.length);
+      if (!raw || raw.trim().length < 10) {
+        setMsg("OCR BALIKIN KOSONG! Cek Console, lihat JSON ErrorMessage!");
+      } else {
+        setMsg("OCR dapet " + raw.length + " huruf. Lanjut parse...");
+      }
       const parsed = parseKTP(label + "\n" + raw);
       const finalWithKnown = applyKnown(parsed.nik, parsed);
       setData(finalWithKnown);
       console.log("HASIL AKHIR OCR:", finalWithKnown);
-      console.log("RT/RW AKHIR:", finalWithKnown.rt_rw);
       console.log("RAW TEXT:", raw);
-      setMsg("OCR 2000px selesai. Cek Nama, Alamat, RT/RW. Kalau masih kosong, edit manual di bawah.");
     } catch (e: any) {
       setMsg("Gagal OCR: " + String(e?.message || e));
     } finally {
@@ -381,8 +368,8 @@ export default function Page() {
 
   return (
     <main style={{ maxWidth: 900, margin: "0 auto", padding: 16, fontFamily: "system-ui" }}>
-      <h1 style={{ fontSize: 24, fontWeight: 800 }}>INPUT SIMASY - OCR KTP 2000px</h1>
-      <p style={{ color: "#444" }}>Upload KTP / KTP + KTA. OCR menang, KNOWN hanya isi yang kosong. Jangan klik REKAM DATA di simasy.org, itu wewenang admin / petugas.</p>
+      <h1 style={{ fontSize: 24, fontWeight: 800 }}>INPUT SIMASY - OCR KTP ORI tanpa grayscale</h1>
+      <p style={{ color: "#444" }}>Upload KTP / KTP + KTA. OCR niru PHP getKTP.php: kirim FILE, language eng, detectOrientation true, tanpa grayscale, tanpa scale. Jangan klik REKAM DATA di simasy.org, itu wewenang admin / petugas.</p>
       <div style={{ display: "flex", gap: 8, margin: "12px 0" }}>
         <button onClick={() => setMode("gabungan")} style={{ padding: "10px 16px", borderRadius: 8, background: mode === "gabungan" ? "#16a34a" : "#e5e7eb", color: mode === "gabungan" ? "#fff" : "#111", fontWeight: 700 }}>
           GABUNGAN KTP + KTA
@@ -392,10 +379,10 @@ export default function Page() {
         </button>
       </div>
       <p style={{ fontSize: 13, color: "#666" }}>
-        Mode saat ini: {mode === "gabungan" ? "GABUNGAN - Buang ATAS (KTA), Pakai BAWAH (KTP), baru OCR 2000px" : "KTP SAJA - OCR FULL 2000px tanpa crop"}
+        Mode saat ini: {mode === "gabungan" ? "GABUNGAN - Buang KANAN (KTA), Pakai KIRI (KTP), OCR ORI" : "KTP SAJA - OCR ORI tanpa grayscale"}
       </p>
       <input ref={fileRef} type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
-      {loading && <p>OCR 2000px jalan... tunggu...</p>}
+      {loading && <p>OCR ORI jalan... tunggu...</p>}
       {msg && <p style={{ background: "#dcfce7", padding: 10, borderRadius: 8 }}>{msg}</p>}
       {preview && (
         <div style={{ marginTop: 12 }}>
@@ -405,9 +392,8 @@ export default function Page() {
       )}
       {cropPreview && (
         <div style={{ marginTop: 12 }}>
-          <p style={{ fontWeight: 700 }}>Yang di-OCR (hasil crop 2000px):</p>
+          <p style={{ fontWeight: 700 }}>Yang di-OCR (hasil crop ORI):</p>
           <img src={cropPreview} alt="hasil crop yang di ocr" style={{ width: "100%", border: "2px solid #2563eb", borderRadius: 8 }} />
-          <p style={{ fontSize: 12, color: "#666" }}>Cek di sini! Kalau yang muncul KTA (PROVINSI BALI), berarti crop salah. Kalau yang muncul KTP (ZULKARNAIN), berarti crop bener!</p>
         </div>
       )}
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 16 }}>
@@ -431,7 +417,7 @@ export default function Page() {
         <p style={{ fontWeight: 700 }}>RAW TEXT OCR:</p>
         <pre style={{ whiteSpace: "pre-wrap", background: "#f3f4f6", padding: 10, borderRadius: 8, fontSize: 12 }}>{data.raw_text}</pre>
       </div>
-      <p style={{ fontSize: 12, color: "#888", marginTop: 16 }}>Deploy: git pull --rebase, git add ., git commit -m fix crop bawah KTP 2000px, git push, Vercel Redeploy tanpa cache.</p>
+      <p style={{ fontSize: 12, color: "#888", marginTop: 16 }}>Deploy: git pull --rebase, git add ., git commit -m fix ocr ori tanpa grayscale niru php, git push, Vercel Redeploy tanpa cache.</p>
     </main>
   );
 }
