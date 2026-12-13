@@ -252,8 +252,8 @@ async function callOCR2(imageDataUrl: string): Promise<string> {
       });
       const json = await res.json();
       const txt = json?.ParsedResults?.[0]?.ParsedText || "";
-	console.log("text===",txt)
-      console.log("OCR.Space Engine " + engine + " panjang:", txt.length, "isi:", txt.slice(0, 200));
+	console.log("text===",txt);
+      console.log("OCR.Space Engine === " + engine + " panjang:", txt.length, "isi:", txt.slice(0, 200));
       if (txt && txt.trim().length > 10) return txt;
     } catch (e) {
       console.log("OCR.Space gagal:", e);
