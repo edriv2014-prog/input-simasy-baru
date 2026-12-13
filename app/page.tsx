@@ -22,7 +22,7 @@ const EMPTY: KTPData = {
 };
 
 const KNOWN_MASYUMI: Record<string, Partial<KTPData>> = {
-  "3174072903920001": { nama: "ZULKARNAIN PUTRA RAMADHAN, S.Sn", ttl: "JAKARTA, 09/29/1992 (pos7-8=29)", jk: "LAKI-LAKI", alamat: "SRIKANDI RESIDENCE C3 JL. KUNYIT TAWAH SARI 1", rt_rw: "000/000", kel: "DALUNG", kec: "KUTA UTARA", agama: "ISLAM", status: "KAWIN", kerja: "WIRASWASTA" },
+  "3174072903920001": { nama: "ZULKARNAIN PUTRA RAMADHAN, S.Sn 11", ttl: "JAKARTA, 09/29/1992 (pos7-8=29)", jk: "LAKI-LAKI", alamat: "SRIKANDI RESIDENCE C3 JL. KUNYIT TAWAH SARI 1", rt_rw: "000/000", kel: "DALUNG", kec: "KUTA UTARA", agama: "ISLAM", status: "KAWIN", kerja: "WIRASWASTA" },
   "3171074205860007": { nama: "RAHAYU ESTIANTY", ttl: "JAKARTA, 05/02/1986 (pos7-8=42 -40=02 wanita)", jk: "PEREMPUAN", alamat: "PERUMAHAN GREENLAND FOREST HILL RESIDENCE BLOK B1/10", rt_rw: "002/008", kel: "SEMPLAK BARAT", kec: "KEMANG", agama: "ISLAM", status: "KAWIN", kerja: "KARYAWAN SWASTA" },
   "3172034907750008": { nama: "YULI WIDIAWATI", ttl: "JAKARTA, 07/09/1975 (pos7-8=49 -40=09 wanita)", jk: "PEREMPUAN", alamat: "JL. MAHONI BLOK D GG. I NO. 33", rt_rw: "003/010", kel: "LAGOA", kec: "KOJA", agama: "ISLAM", status: "KAWIN", kerja: "KARYAWAN SWASTA" },
   "3276100210940003": { nama: "TOMMY FAISAL", ttl: "JAKARTA, 10/02/1994 (pos7-8=02)", jk: "LAKI-LAKI", alamat: "JL. H GEMONO NO.41", rt_rw: "003/001", kel: "PONDOK KELAPA", kec: "DUREN SAWIT", agama: "ISLAM", status: "KAWIN", kerja: "KARYAWAN SWASTA" },
