@@ -261,6 +261,7 @@ async function callOCR2(imageDataUrl: string): Promise<string> {
 
   // 2. Kalau OCR.Space kosong semua, pakai Tesseract di browser!
   console.log("OCR.Space kosong, coba 【entity-Tesseract¦canonical_name=Tesseract】...");
+console.log("test");
 const mod = await import("tesseract" + ".js");
 const createWorker = mod.createWorker;
   const worker = await createWorker("ind");
