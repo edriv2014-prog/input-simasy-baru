@@ -236,45 +236,66 @@ function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: numbe
 }
 
 async function callOCR2(imageDataUrl: string): Promise<string> {
-  // 1. Coba OCR.Space dulu (Engine 2, lalu Engine 1)
+  // 1. Ambil keys dari ENV, pisah koma!
+  // Di Vercel: NEXT_PUBLIC_OCR_SPACE_API_KEYS = "key1,key2,key3"
+  const rawKeys = process.env.NEXT_PUBLIC_OCR_SPACE_API_KEYS || "";
+  const OCR_SPACE_API_KEYS = rawKeys
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  // Kalau ENV kosong, pakai helloworld biar gak error!
+  const keys = OCR_SPACE_API_KEYS.length > 0 ? OCR_SPACE_API_KEYS : ["helloworld"];
+  console.log("Jumlah key yang ke-baca:", keys.length);
+
+  // 2. Looping Engine dulu, baru Key!
+  // Engine 2 dulu, kalau semua key gagal, baru Engine 1!
   for (const engine of ["2", "1"]) {
-    try {
-      const form = new FormData();
-      form.append("base64Image", imageDataUrl);
-      form.append("language", "ind");
-      form.append("isOverlayRequired", "false");
-      form.append("OCREngine", engine);
-      form.append("scale", "false");
-      const res = await fetch("https://api.ocr.space/parse/image", {
-        method: "POST",
-        headers: { apikey: process.env.OCR_SPACE_API_KEYS || "helloworld" },
-        body: form,
-      });
-	
-      const json = await res.json();
-      const txt = json?.ParsedResults?.[0]?.ParsedText || "";
-	console.log("text===",txt);
-console.log("process.env.process.env.OCR_SPACE_API_KEYS===",process.env.OCR_SPACE_API_KEYS);
-      console.log("OCR.Space Engine === " + engine + " panjang:", txt.length, "isi:", txt.slice(0, 200));
-      if (txt && txt.trim().length > 10) return txt;
-    } catch (e) {
-      console.log("OCR.Space gagal:", e);
+    // Looping Key: Key1 gagal, baru Key2, Key2 gagal, baru Key3!
+    for (const key of keys) {
+      try {
+        const form = new FormData();
+        form.append("base64Image", imageDataUrl);
+        form.append("language", "ind");
+        form.append("isOverlayRequired", "false");
+        form.append("OCREngine", engine);
+        form.append("scale", "false");
+
+        const res = await fetch("https://api.ocr.space/parse/image", {
+          method: "POST",
+          headers: { apikey: key },
+          body: form,
+        });
+        const json = await res.json();
+        const txt = json?.ParsedResults?.[0]?.ParsedText || "";
+
+        console.log("Coba Engine " + engine + " Key " + key.slice(0, 4) + "xxx panjang: " + txt.length);
+
+        // Kalau berhasil, langsung RETURN! Berhenti! Gak lanjut loop!
+        if (txt && txt.trim().length > 10) {
+          return txt;
+        }
+        // Kalau kosong, lanjut ke key berikutnya! (fallback!)
+        console.log("Key " + key.slice(0, 4) + "xxx gagal, coba key berikutnya...");
+      } catch (e: any) {
+        console.log("Engine " + engine + " Key gagal:", e?.message);
+        // Lanjut ke key berikutnya!
+        continue;
+      }
     }
+    console.log("Semua key gagal di Engine " + engine + ", pindah Engine...");
   }
 
-  // 2. Kalau OCR.Space kosong semua, pakai Tesseract di browser!
-  console.log("OCR.Space kosong, coba 【entity-Tesseract¦canonical_name=Tesseract】...");
-console.log("test");
-const mod = await import("tesseract" + ".js");
-const createWorker = mod.createWorker;
+  // 3. Kalau semua Engine + semua Key gagal, baru coba OCR lokal!
+  console.log("Semua Engine + Key gagal, coba OCR lokal...");
+  const mod = await import("tesseract" + ".js");
+  const createWorker = mod.createWorker;
   const worker = await createWorker("ind");
   const ret = await worker.recognize(imageDataUrl);
   await worker.terminate();
-  console.log("Tesseract hasil:", ret.data.text.slice(0, 200));
+  console.log("OCR lokal hasil panjang:", ret.data.text.length);
   return ret.data.text;
 }
-
-
 
 export default function Page() {
   const [mode, setMode] = useState<"gabungan" | "ktp-saja">("gabungan");
