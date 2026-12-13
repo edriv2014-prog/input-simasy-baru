@@ -247,14 +247,14 @@ async function callOCR2(imageDataUrl: string): Promise<string> {
       form.append("scale", "false");
       const res = await fetch("https://api.ocr.space/parse/image", {
         method: "POST",
-        headers: { apikey: process.env.NEXT_PUBLIC_OCR_KEY_1 || "helloworld" },
+        headers: { apikey: process.env.OCR_SPACE_API_KEYS || "helloworld" },
         body: form,
       });
 	
       const json = await res.json();
       const txt = json?.ParsedResults?.[0]?.ParsedText || "";
 	console.log("text===",txt);
-console.log("process.env.NEXT_PUBLIC_OCR_KEY_1===",process.env.NEXT_PUBLIC_OCR_KEY_1);
+console.log("process.env.process.env.OCR_SPACE_API_KEYS===",process.env.OCR_SPACE_API_KEYS);
       console.log("OCR.Space Engine === " + engine + " panjang:", txt.length, "isi:", txt.slice(0, 200));
       if (txt && txt.trim().length > 10) return txt;
     } catch (e) {
