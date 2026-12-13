@@ -268,9 +268,10 @@ console.log("rawKeys==",rawKeys);
           headers: { apikey: key },
           body: form,
         });
+
         const json = await res.json();
         const txt = json?.ParsedResults?.[0]?.ParsedText || "";
-
+        console.log(res);
         console.log("Coba Engine " + engine + " Key " + key.slice(0, 4) + "xxx panjang: " + txt.length);
 
         // Kalau berhasil, langsung RETURN! Berhenti! Gak lanjut loop!
