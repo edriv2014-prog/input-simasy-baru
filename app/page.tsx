@@ -222,7 +222,7 @@ function parseKTP(raw: string): KTPData {
 
 
 function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): string {
-  const TARGET_W = 2500;
+  const TARGET_W = 2000;
   const scale = TARGET_W / sw;
   const canvas = document.createElement("canvas");
   canvas.width = TARGET_W;
