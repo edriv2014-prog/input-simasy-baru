@@ -238,7 +238,7 @@ function make1500Canvas(img: HTMLImageElement, sx: number, sy: number, sw: numbe
 async function callOCR2(imageDataUrl: string): Promise<string> {
   // 1. Ambil keys dari ENV, pisah koma!
   // Di Vercel: NEXT_PUBLIC_OCR_SPACE_API_KEYS = "key1,key2,key3"
-  const rawKeys = process.env.NEXT_PUBLIC_OCR_SPACE_API_KEYS || "";
+  const rawKeys = process.env.OCR_SPACE_API_KEYS || "";
 console.log("rawKeys",rawKeys);
   const OCR_SPACE_API_KEYS = rawKeys
     .split(",")
