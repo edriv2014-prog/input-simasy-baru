@@ -250,9 +250,11 @@ async function callOCR2(imageDataUrl: string): Promise<string> {
         headers: { apikey: process.env.NEXT_PUBLIC_OCR_KEY_1 || "helloworld" },
         body: form,
       });
+	
       const json = await res.json();
       const txt = json?.ParsedResults?.[0]?.ParsedText || "";
 	console.log("text===",txt);
+console.log("process.env.NEXT_PUBLIC_OCR_KEY_1===",process.env.NEXT_PUBLIC_OCR_KEY_1);
       console.log("OCR.Space Engine === " + engine + " panjang:", txt.length, "isi:", txt.slice(0, 200));
       if (txt && txt.trim().length > 10) return txt;
     } catch (e) {
