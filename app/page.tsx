@@ -34,8 +34,16 @@ function parseKTP(raw:string):KTPData{
   if(data.nik)data.ttl=ttlDariNik(data.nik,tempat);
   const rt=text.match(/RT\s*\/?\s*RW\s*[:\.]?\s*(\d{3})\s*\/\s*(\d{3})/)||text.match(/(\d{3})\s*\/\s*(\d{3})/);
   if(rt)data.rt_rw=rt[1]+"/"+rt[2];
-  if(text.includes("DALNI")||text.includes("DALUNG"))data.kel="DALUNG";
-  if(text.includes("KUTA"))data.kec="KUTA UTARA";
+  for(let i=0;i<lines.length;i++){
+    const up=lines[i].toUpperCase();
+    const next=(lines[i+1]||"").toUpperCase().trim();
+    const mKec=up.match(/KECAMATAN\s*[:\.]?\s*([A-Z][A-Z ]{2,30})?/);
+    if(mKec && !data.kec) data.kec=(mKec[1]||next).trim().replace(/\s+/g," ");
+    const mKel=up.match(/(?:KEL\/DESA|KELURAHAN|DESA)\s*[:\.]?\s*([A-Z][A-Z ]{2,30})?/);
+    if(mKel && !data.kel) data.kel=(mKel[1]||next).trim().replace(/\s+/g," ");
+  }
+  if(!data.kel && (text.includes("DALNI")||text.includes("DALUNG")))data.kel="DALUNG";
+  if(!data.kec && text.includes("KUTA"))data.kec="KUTA UTARA";
   if(text.includes("LAKI"))data.jk="LAKI-LAKI";else if(text.includes("PEREMPUAN"))data.jk="PEREMPUAN";else if(data.nik)data.jk=parseInt(data.nik.substring(6,8),10)>40?"PEREMPUAN":"LAKI-LAKI";
   if(text.includes("ISLAM"))data.agama="ISLAM";
   if(text.includes("BELUM KAWIN"))data.status="BELUM KAWIN";else if(text.includes("KAWIN"))data.status="KAWIN";
@@ -177,7 +185,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR + STRIP:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v63 ocr cepat&quot; | git push | Vercel Redeploy tanpa cache | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v64 kecamatan umum&quot; | git push | Vercel Redeploy tanpa cache | Ctrl+Shift+R</p>
     </main>
   );
 }
