@@ -5,7 +5,8 @@ const EMPTY:KTPData={nik:"",nama:"",ttl:"",jk:"",alamat:"",rt_rw:"",kel:"",kec:"
 function ttlDariNik(nik:string,tempat:string){if(nik.length!==16)return tempat;const d=parseInt(nik.substring(6,8),10),m=parseInt(nik.substring(8,10),10),y=parseInt(nik.substring(10,12),10);if(isNaN(d)||isNaN(m)||isNaN(y))return tempat;const dd=d>40?d-40:d,yyyy=y<=26?2000+y:1900+y;const t=String(m).padStart(2,"0")+"/"+String(dd).padStart(2,"0")+"/"+yyyy;return tempat?tempat+", "+t:t;}
 function bersihkanNama(s:string){let n=s.toUpperCase().replace(/[`'"]/g,"").trim();if(/^(OTO|FOTO|JAANA|JANA|NAMA)$/.test(n))return"";n=n.replace(/^(NAMA|JAANA|JANA)\s*/,"").replace(/OTO/g,"").replace(/FOTO/g,"").trim();n=n.replace(/\d+$/,"").replace(/[^A-Z ',\.\-]/g,"").replace(/\s+/g," ").trim();if(n.length<5||!n.includes(" "))return"";return n;}
 function parseKTP(raw:string):KTPData{
-  const data:KTPData={...EMPTY,[STRIPPED]
+  const data:KTPData={...EMPTY};
+  data["raw_text"]=String(raw);
   const lines=raw.split("\n").map(l=>l.trim()).filter(Boolean),text=raw.toUpperCase();
   const mNik=raw.replace(/[\s\-]/g,"").match(/(\d{16})/); if(mNik)data.nik=mNik[1];
   let bestNama="",bestSkor=0;
