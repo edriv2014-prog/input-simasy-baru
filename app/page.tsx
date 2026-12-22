@@ -23,12 +23,12 @@ function parseKTP(raw:string):KTPData{
   }
   if(bestSkor>=20)data.nama=bestNama;
   for(let i=0;i<lines.length;i++){const up=lines[i].toUpperCase();
-    if(!(up.includes("RESIDENCE")||up.includes("RERDENCE")||up.includes("SRKAND")||up.includes("JL.")||up.includes("JL ")||up.includes("BLOK")||up.includes("PERUM")||up.includes("KUNYIT")))continue;
+    if(!(up.includes("RESIDENCE")||up.includes("RERIDENCE")||up.includes("RERDENCE")||up.includes("SRIKANDI")||up.includes("SRKAND")||up.includes("JL.")||up.includes("JL ")||up.includes("BLOK")||up.includes("PERUM")||up.includes("KUNYIT")))continue;
     let a=up.replace(/^ALAMAT[:\.\- ]*/,"").trim();
     const next=(lines[i+1]||"").trim(),nUp=next.toUpperCase();
     const bukan=!next||nUp.includes("GOL")||nUp.includes("DARAH")||nUp.includes("DALUNG")||nUp.includes("KAWIN")||nUp.includes("RT")||nUp.includes("KEL")||nUp.includes("KECAMATAN")||nUp.includes("ISLAM");
     if(!bukan&&next.length>3)a=(a+" "+nUp).trim();
-    data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/\s+/g," ").trim();break;
+    data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/RERIDENCE|RERDENCE/g,"RESIDENCE").replace(/SARLI/g,"SARI 1").replace(/\s+SENITGO.*$/,"").replace(/\s+/g," ").trim();break;
   }
   let tempat="";
   for(const l of lines){const mt=l.toUpperCase().match(/TEMPAT\/?TGL\.?\s*LAHIR\s*[:\.]?\s*([A-Z][A-Z ]{2,30})/);if(mt){tempat=mt[1].trim();break;}}
@@ -155,7 +155,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v68 Alamat Strip Bawah</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v69 Alamat RERIDENCE</h1>
       <p style={{color:"#444"}}>Varian dan strip diperbesar 3500px. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
@@ -190,7 +190,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v68 alamat strip bawah&quot; | git push | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v69 alamat reridence&quot; | git push | Ctrl+Shift+R</p>
     </main>
   );
 }
