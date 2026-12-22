@@ -45,9 +45,9 @@ function parseKTP(raw:string):KTPData{
   if(!data.kel && (text.includes("DALNI")||text.includes("DALUNG")))data.kel="DALUNG";
   if(!data.kec && text.includes("KUTA"))data.kec="KUTA UTARA";
   if(text.includes("LAKI"))data.jk="LAKI-LAKI";else if(text.includes("PEREMPUAN"))data.jk="PEREMPUAN";else if(data.nik)data.jk=parseInt(data.nik.substring(6,8),10)>40?"PEREMPUAN":"LAKI-LAKI";
-  if(text.includes("ISLAM"))data.agama="ISLAM";
-  if(text.includes("BELUM KAWIN"))data.status="BELUM KAWIN";else if(text.includes("KAWIN"))data.status="KAWIN";
-  if(text.includes("WIRASWASTA"))data.kerja="WIRASWASTA";
+  for(const a of ["ISLAM","KRISTEN","KATOLIK","HINDU","BUDHA","KHONGHUCU"])if(text.includes(a)){data.agama=a;break;}
+  if(text.includes("BELUM KAWIN"))data.status="BELUM KAWIN";else if(text.includes("CERAI"))data.status="CERAI HIDUP";else if(text.includes("KAWIN"))data.status="KAWIN";
+  for(const k of ["KARYAWAN SWASTA","WIRASWASTA","PEGAWAI NEGERI SIPIL","PNS","TNI","POLRI","PETANI","PEDAGANG","BURUH","GURU","DOSEN","MENGURUS RUMAH TANGGA","PELAJAR/MAHASISWA","BELUM/TIDAK BEKERJA"])if(text.includes(k)){data.kerja=k;break;}
   return data;
 }
 function skor(raw:string,p:KTPData){let s=0;if(p.nik.length===16)s+=30;if(p.nama.length>8)s+=25;if(p.alamat.length>15)s+=20;if(p.alamat.includes("KUNYIT"))s+=10;if(p.kel)s+=5;if(p.kec)s+=5;if(p.rt_rw.includes("/"))s+=5;if(raw.length>300)s+=10;return s;}
@@ -144,7 +144,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v63 Cepat + Loading</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v65 Kel/Kec Umum + Loading</h1>
       <p style={{color:"#444"}}>Maksimal 6x panggil OCR, hasil sementara langsung ditampilkan. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
