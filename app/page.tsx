@@ -138,6 +138,9 @@ export default function Page(){
           const c=await ocrCepat(sf,"STRIP-BAWAH-3500",setMsg);
           best.raw=best.raw+"\n---STRIP BAWAH 3500px y"+y0+"-"+y1+"---\n"+c.raw;
           gabung(best,c,["kel","kec","agama","status","kerja","rt_rw"]);tampil(best);
+          if(c.parsed.alamat&&c.parsed.alamat.length>best.parsed.alamat.length)best.parsed.alamat=c.parsed.alamat;
+          best.parsed.alamat=best.parsed.alamat.replace(/RERIDENCE|RESIDENGE/g,"RESIDENCE").replace(/SARLI/g,"SARI 1");
+          tampil(best);
           const t=c.raw.toUpperCase();
           if(t.includes("UTARA")&&t.includes("ISLAM")&&t.includes("WIRASWASTA"))break;
         }
@@ -152,7 +155,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v67 Perbesar 3500 + Loading</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v68 Alamat Strip Bawah</h1>
       <p style={{color:"#444"}}>Varian dan strip diperbesar 3500px. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
@@ -187,7 +190,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v67 perbesar 3500&quot; | git push | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v68 alamat strip bawah&quot; | git push | Ctrl+Shift+R</p>
     </main>
   );
 }
