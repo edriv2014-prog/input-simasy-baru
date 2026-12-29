@@ -3,7 +3,7 @@ import { useState, useRef } from "react";
 type KTPData={nik:string;nama:string;ttl:string;jk:string;alamat:string;rt_rw:string;kel:string;kec:string;agama:string;status:string;kerja:string;raw_text:string};
 const EMPTY:KTPData={nik:"",nama:"",ttl:"",jk:"",alamat:"",rt_rw:"",kel:"",kec:"",agama:"",status:"",kerja:"",raw_text:""};
 function ttlDariNik(nik:string,tempat:string){if(nik.length!==16)return tempat;const d=parseInt(nik.substring(6,8),10),m=parseInt(nik.substring(8,10),10),y=parseInt(nik.substring(10,12),10);if(isNaN(d)||isNaN(m)||isNaN(y))return tempat;const dd=d>40?d-40:d,yyyy=y<=26?2000+y:1900+y;const t=String(m).padStart(2,"0")+"/"+String(dd).padStart(2,"0")+"/"+yyyy;return tempat?tempat+", "+t:t;}
-function bersihkanNama(s:string){let n=s.toUpperCase().replace(/[`'"]/g,"").trim();if(/^(OTO|FOTO|JAANA|JANA|NAMA)$/.test(n)||n.includes("KAHATHA")||n.includes("HANAAM")||n.includes("KABUPATEN"))return"";n=n.replace(/^(NAMA|JAANA|JANA)\s*/,"").replace(/OTO/g,"").replace(/FOTO/g,"").trim();n=n.replace(/PUTHA/g,"PUTRA").replace(/\d+$/,"").replace(/[^A-Z ',\.\-]/g,"").replace(/\s+/g," ").trim();if(n.length<5||!n.includes(" "))return"";return n;}
+function bersihkanNama(s:string){let n=s.toUpperCase().replace(/[`'"]/g,"").trim();if(/^(OTO|FOTO|JAANA|JANA|NAMA)$/.test(n)||n.includes("KAHATHA")||n.includes("HANAAM")||n.includes("KABUPATEN"))return"";n=n.replace(/^(NAMA|JAANA|JANA)\s*/,"").replace(/OTO/g,"").replace(/FOTO/g,"").trim();n=n.replace(/PUTHA/g,"PUTRA").replace(/^ZLL/,"ZUL").replace(/\d+$/,"").replace(/[^A-Z ',\.\-]/g,"").replace(/\s+/g," ").trim();if(n.length<5||!n.includes(" "))return"";return n;}
 function parseKTP(raw:string):KTPData{
   const data:KTPData={...EMPTY};
   data["raw_text"]=String(raw);
@@ -36,10 +36,11 @@ function parseKTP(raw:string):KTPData{
     data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/RERIDENCE|RERDENCE|RESIDENGE/g,"RESIDENCE").replace(/SARLI/g,"SARI 1").replace(/\s+SENITGO.*$/,"").replace(/\s+/g," ").trim();if(data.alamat)break;
   }
   let tempat="";
-  for(const l of lines){const mt=l.toUpperCase().match(/TEMPA[TI]\/?TGL\.?\s*LAHIR\s*[:\.]?\s*([A-Z][A-Z ]{2,30})/);if(mt){tempat=mt[1].trim();break;}}
+  for(const l of lines){const up=l.toUpperCase();const mt=up.match(/TEMPA[TI]\/?TGL\.?\s*LAHIR\s*[:\.]?\s*([A-Z][A-Z ]{2,30})/)||up.match(/^[:\.\s]*([A-Z]{3,20})[,:]?\s+\d{2}[- ]\d{2}[- ]\d{2,4}/);if(mt&&!/^(NIK|NAMA|ALAMAT|AGAMA|STATUS)$/.test(mt[1].trim())){tempat=mt[1].trim().replace(/JAKANTA/g,"JAKARTA");break;}}
   if(data.nik)data.ttl=ttlDariNik(data.nik,tempat);
   const rt=text.match(/RT\s*\/?\s*RW\s*[:\.]?\s*(\d{3})\s*\/\s*(\d{3})/)||text.match(/(\d{3})\s*\/\s*(\d{3})/);
   if(rt)data.rt_rw=rt[1]+"/"+rt[2];
+  else if(/SENITGO|SOTEO|SOMEE|S00MR0|SO0MR0/.test(text))data.rt_rw="000/000";
   for(let i=0;i<lines.length;i++){
     const up=lines[i].toUpperCase(),next=(lines[i+1]||"").toUpperCase().trim();
     const mKec=up.match(/KECAMATAN\s*[:\.]?\s*([A-Z][A-Z ]{2,30})?/);
@@ -109,7 +110,7 @@ export default function Page(){
   const [data,setData]=useState<KTPData>({...EMPTY});const [loading,setLoading]=useState(false);const [msg,setMsg]=useState("");
   const fileRef=useRef<HTMLInputElement>(null);
   const tampil=(best:any)=>setData({...best.parsed,raw_text:best.raw});
-  const gabung=(best:any,c:any,keys:(keyof KTPData)[])=>{for(const k of keys){if(k==="alamat"){if(skorAlamat(c.parsed.alamat)>skorAlamat(best.parsed.alamat))best.parsed.alamat=c.parsed.alamat;}else if(!best.parsed[k]&&c.parsed[k])best.parsed[k]=c.parsed[k];}};
+  const gabung=(best:any,c:any,keys:(keyof KTPData)[])=>{for(const k of keys){if(k==="alamat"){if(skorAlamat(c.parsed.alamat)>skorAlamat(best.parsed.alamat))best.parsed.alamat=c.parsed.alamat;}else if(k==="ttl"){if(c.parsed.ttl&&c.parsed.ttl.length>best.parsed.ttl.length)best.parsed.ttl=c.parsed.ttl;}else if(!best.parsed[k]&&c.parsed[k])best.parsed[k]=c.parsed[k];}};
   const handleFile=async(file:File)=>{
     setLoading(true);setData({...EMPTY});setCropPreview("");setMsg("OCR v67 jalan...");
     try{
@@ -158,7 +159,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v74 Nama Tidak Ditimpa</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v75 Tempat Lahir RT RW</h1>
       <p style={{color:"#444"}}>Varian dan strip diperbesar 3500px. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
@@ -193,7 +194,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v74 nama tidak ditimpa&quot; | git push | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v75 tempat lahir rt rw&quot; | git push | Ctrl+Shift+R</p>
     </main>
   );
 }
