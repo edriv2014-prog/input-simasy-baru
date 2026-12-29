@@ -35,7 +35,7 @@ function parseKTP(raw:string):KTPData{
       a=(a+" "+sisip+bersih).trim();diambil++;
       if(!isLabel||diambil>=2)break;
     }
-    data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/RERIDENCE|RERDENCE|RESIDENGE/g,"RESIDENCE").replace(/SARLI/g,"SARI 1").replace(/\s+SENITGO.*$/,"").replace(/\s+/g," ").trim();if(data.alamat)break;
+    data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/RERIDENCE|RERDENCE|RESIDENGE/g,"RESIDENCE").replace(/([A-Z]{2,})[LI][_\s]?[LI1]_?$/,"$1I 1").replace(/\s+SENITGO.*$/,"").replace(/\s+/g," ").trim();if(data.alamat)break;
   }
   let tempat="";
   for(const l of lines){const up=l.toUpperCase();const mt=up.match(/TEMPA[TL I]\/?TGL\.?\s*LAHIR\s*[:\.]?\s*([A-Z][A-Z ]{2,30})/)||up.match(/LAHIR\s*[:\.]\s*([A-Z]{3,20})[,:]?\s+\d{2}[- ]\d{2}/)||up.match(/^[:\.\s]*([A-Z]{3,20})[,:]?\s+\d{2}[- ]\d{2}[- ]\d{2,4}/);if(mt&&!/^(NIK|NAMA|ALAMAT|AGAMA|STATUS)$/.test(mt[1].trim())){tempat=mt[1].trim().replace(/JAKANTA/g,"JAKARTA");break;}}
