@@ -36,7 +36,7 @@ function parseKTP(raw:string):KTPData{
     data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/RERIDENCE|RERDENCE|RESIDENGE/g,"RESIDENCE").replace(/SARLI/g,"SARI 1").replace(/\s+SENITGO.*$/,"").replace(/\s+/g," ").trim();if(data.alamat)break;
   }
   let tempat="";
-  for(const l of lines){const up=l.toUpperCase();const mt=up.match(/TEMPA[TI]\/?TGL\.?\s*LAHIR\s*[:\.]?\s*([A-Z][A-Z ]{2,30})/)||up.match(/^[:\.\s]*([A-Z]{3,20})[,:]?\s+\d{2}[- ]\d{2}[- ]\d{2,4}/);if(mt&&!/^(NIK|NAMA|ALAMAT|AGAMA|STATUS)$/.test(mt[1].trim())){tempat=mt[1].trim().replace(/JAKANTA/g,"JAKARTA");break;}}
+  for(const l of lines){const up=l.toUpperCase();const mt=up.match(/TEMPA[TL I]\/?TGL\.?\s*LAHIR\s*[:\.]?\s*([A-Z][A-Z ]{2,30})/)||up.match(/LAHIR\s*[:\.]\s*([A-Z]{3,20})[,:]?\s+\d{2}[- ]\d{2}/)||up.match(/^[:\.\s]*([A-Z]{3,20})[,:]?\s+\d{2}[- ]\d{2}[- ]\d{2,4}/);if(mt&&!/^(NIK|NAMA|ALAMAT|AGAMA|STATUS)$/.test(mt[1].trim())){tempat=mt[1].trim().replace(/JAKANTA/g,"JAKARTA");break;}}
   if(data.nik)data.ttl=ttlDariNik(data.nik,tempat);
   const rt=text.match(/RT\s*\/?\s*RW\s*[:\.]?\s*(\d{3})\s*\/\s*(\d{3})/)||text.match(/(\d{3})\s*\/\s*(\d{3})/);
   if(rt)data.rt_rw=rt[1]+"/"+rt[2];
@@ -159,7 +159,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v75 Tempat Lahir RT RW</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v76 Tempal Lahir</h1>
       <p style={{color:"#444"}}>Varian dan strip diperbesar 3500px. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
@@ -194,7 +194,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v75 tempat lahir rt rw&quot; | git push | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v76 tempal lahir&quot; | git push | Ctrl+Shift+R</p>
     </main>
   );
 }
