@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef } from "react";
+import { useRef, useState } from "react";
 type KTPData={nik:string;nama:string;ttl:string;jk:string;alamat:string;rt_rw:string;kel:string;kec:string;agama:string;status:string;kerja:string;raw_text:string};
 const EMPTY:KTPData={nik:"",nama:"",ttl:"",jk:"",alamat:"",rt_rw:"",kel:"",kec:"",agama:"",status:"",kerja:"",raw_text:""};
 function ttlDariNik(nik:string,tempat:string){if(nik.length!==16)return tempat;const d=parseInt(nik.substring(6,8),10),m=parseInt(nik.substring(8,10),10),y=parseInt(nik.substring(10,12),10);if(isNaN(d)||isNaN(m)||isNaN(y))return tempat;const dd=d>40?d-40:d,yyyy=y<=26?2000+y:1900+y;const t=String(m).padStart(2,"0")+"/"+String(dd).padStart(2,"0")+"/"+yyyy;return tempat?tempat+", "+t:t;}
@@ -29,8 +29,10 @@ function parseKTP(raw:string):KTPData{
     let diambil=0;
     for(let j=i+1;j<Math.min(i+5,lines.length);j++){const nUp=lines[j].toUpperCase().trim();
       if(nUp.includes("GOL")&&nUp.includes("DARAH"))continue;
-      if(/^(RT\s*\/?\s*RW|KEL|KECAMATAN|AGAMA|STATUS|PEKERJAAN)/.test(nUp)||nUp.includes("DALUNG")||nUp==="DALNI"||nUp.includes("KAWIN")||nUp.includes("ISLAM"))break;
-      a=(a+" "+nUp.replace(/^[:\.\s]+/,"")).trim();diambil++;
+      if(/^(RT\s*\/?\s*RW|KEL|KECAMATAN|AGAMA|STATUS|PEKERJAAN)/.test(nUp)||nUp.includes("DALUNG")||nUp.includes("KAWIN")||nUp.includes("ISLAM"))break;
+      const bersih=nUp.replace(/^[:\.\s]+/,"");
+      const sisip=(a.length>3&&!/^(JL\.?|JALAN|BLOK|NO\.?)\b/.test(bersih))?"Jalan ":"";
+      a=(a+" "+sisip+bersih).trim();diambil++;
       if(!isLabel||diambil>=2)break;
     }
     data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/RERIDENCE|RERDENCE|RESIDENGE/g,"RESIDENCE").replace(/SARLI/g,"SARI 1").replace(/\s+SENITGO.*$/,"").replace(/\s+/g," ").trim();if(data.alamat)break;
@@ -103,7 +105,7 @@ function buatStrip(img:HTMLImageElement,mode:string,y0:number,y1:number){
   ctx.drawImage(img,0,sy,sw,sh,0,0,canvas.width,canvas.height);(ctx as any).filter="none";
   return canvasKeFile(canvas,"strip-3500.jpg");
 }
-function skorAlamat(a:string){if(!a)return -99;let s=a.length;if(a.includes("SRIKANDI"))s+=30;if(a.includes("RESIDENCE"))s+=20;if(a.includes("KUNYIT"))s+=30;if(a.includes("PONDOK"))s+=20;if(a.includes("SRKAND"))s-=30;if(a.includes("DALNI"))s-=20;if(a.includes("RERDENCE")||a.includes("RESIDENGE"))s-=15;return s;}
+function skorAlamat(a:string){if(!a)return -99;let s=a.length;if(a.includes("SRIKANDI"))s+=30;if(a.includes("RESIDENCE"))s+=20;if(a.includes("KUNYIT"))s+=30;if(a.includes("PONDOK"))s+=20;if(a.includes("SRKAND"))s-=30;if(a.includes("DALNI"))s-=20;return s;}
 export default function Page(){
   const [mode,setMode]=useState<"gabungan"|"ktp-saja">("gabungan");
   const [preview,setPreview]=useState("");const [cropPreview,setCropPreview]=useState("");
@@ -137,7 +139,7 @@ export default function Page(){
           tampil(best);if(best.parsed.nama&&!best.parsed.nama.startsWith("ZU "))break;
         }
       }
-      if(!best.parsed.kec||!best.parsed.agama||!best.parsed.kerja||!best.parsed.rt_rw||!best.parsed.alamat||skorAlamat(best.parsed.alamat)<40||best.parsed.nama.startsWith("ZU ")||meleset()){
+      if(!best.parsed.kec||!best.parsed.agama||!best.parsed.kerja||!best.parsed.rt_rw||!best.parsed.alamat||best.parsed.nama.startsWith("ZU ")||meleset()){
         for(const [y0,y1] of [[0.15,0.85],[0.42,0.78]] as [number,number][]){
           setMsg("Strip dari nama 3500px "+y0+"-"+y1+"...");
           const sf=buatStrip(img,mode,y0,y1);if(!sf)continue;
@@ -159,7 +161,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v76 Tempal Lahir</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v77 Alamat Jalan</h1>
       <p style={{color:"#444"}}>Varian dan strip diperbesar 3500px. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
@@ -194,7 +196,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v76 tempal lahir&quot; | git push | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v77 alamat jalan&quot; | git push | Ctrl+Shift+R</p>
     </main>
   );
 }
