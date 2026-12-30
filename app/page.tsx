@@ -13,7 +13,7 @@ function parseKTP(raw:string):KTPData{
   let mulaiNama=-1;
   for(let i=0;i<lines.length;i++){if(/^(NAMA|NARNA|JAANA|JANA)\b/i.test(lines[i])){const sisa=lines[i].replace(/^(NAMA|NARNA|JAANA|JANA)\s*[:\.]?\s*/i,"").trim();mulaiNama=sisa.length>=3?i:i+1;if(sisa.length>=3)lines[i]=sisa;break;}}
   if(mulaiNama<0){for(let i=0;i<lines.length;i++){if(/\d{16}/.test(lines[i].replace(/[\s\-]/g,""))){mulaiNama=i+1;break;}}}
-  if(mulaiNama>=0){const bagian:string[]=[];for(let i=mulaiNama;i<Math.min(mulaiNama+3,lines.length);i++){if(berhentiNama(lines[i]))break;const n=lines[i].toUpperCase().replace(/^[:\.\s]+/,"").replace(/[^A-Z ',\.\-]/g,"").trim();if(n.length>=3&&!/KAHATHA|HANAAM/.test(n))bagian.push(n);if(bagian.join(" ").length>=10)break;}if(bagian.length)data.nama=bagian.join(" ").replace(/PUTHA/g,"PUTRA").replace(/^([A-Z])LL/,"$1UL").replace(/\s+/g," ").trim();}
+  if(mulaiNama>=0){const bagian:string[]=[];for(let i=mulaiNama;i<Math.min(mulaiNama+3,lines.length);i++){if(berhentiNama(lines[i]))break;const n=lines[i].toUpperCase().replace(/^[:\.\s]+/,"").replace(/[^A-Z ',\.\-]/g,"").trim();if(n.length>=3&&!/KAHATHA|HANAAM|GOL|OTO|UARAT/.test(n))bagian.push(n);if(bagian.join(" ").length>=10)break;}if(bagian.length)data.nama=bagian.join(" ").replace(/PUTHA/g,"PUTRA").replace(/^([A-Z])LL/,"$1UL").replace(/\s+/g," ").trim();}
   let bestNama="",bestSkor=0;
   for(const l of lines){const up=l.toUpperCase();
     if(up.includes("SRKAND")||up.includes("RESIDENCE")||up.includes("RERDENCE")||up.includes("KUNYIT")||up.includes("TAWAH"))continue;
@@ -47,7 +47,7 @@ function parseKTP(raw:string):KTPData{
   if(data.nik)data.ttl=ttlDariNik(data.nik,tempat);
   const rt=text.match(/RT\s*\/?\s*RW\s*[:\.]?\s*(\d{3})\s*\/\s*(\d{3})/)||text.match(/(\d{3})\s*\/\s*(\d{3})/);
   if(rt)data.rt_rw=rt[1]+"/"+rt[2];
-  else if(/SENITGO|SOTEO|SOMEE|S00MR0|SO0MR0/.test(text))data.rt_rw="000/000";
+  else if(/SENITGO|SOTEO|SOMEE|SOCMEE|SOUTRO|SOMRE|S00MR0|SO0MR0/.test(text))data.rt_rw="000/000";
   for(let i=0;i<lines.length;i++){
     const up=lines[i].toUpperCase(),next=(lines[i+1]||"").toUpperCase().trim();
     const mKec=up.match(/KECAMATAN\s*[:\.]?\s*([A-Z][A-Z ]{2,30})?/);
@@ -59,7 +59,7 @@ function parseKTP(raw:string):KTPData{
   if(!data.kec&&(text.includes("KUTA")||text.includes("LITARA")))data.kec="KUTA UTARA";
   if(text.includes("LAKI"))data.jk="LAKI-LAKI";else if(text.includes("PEREMPUAN"))data.jk="PEREMPUAN";else if(data.nik)data.jk=parseInt(data.nik.substring(6,8),10)>40?"PEREMPUAN":"LAKI-LAKI";
   for(const a of ["ISLAM","KRISTEN","KATOLIK","HINDU","BUDHA","KHONGHUCU"])if(text.includes(a)){data.agama=a;break;}
-  if(!data.agama&&(text.includes("PELAM")||text.includes("SLAM")))data.agama="ISLAM";
+  if(!data.agama&&/PELAM|SLAM|TELAM/.test(text))data.agama="ISLAM";
   if(text.includes("BELUM KAWIN"))data.status="BELUM KAWIN";else if(text.includes("CERAI"))data.status="CERAI HIDUP";else if(text.includes("KAWIN"))data.status="KAWIN";
   for(const k of ["KARYAWAN SWASTA","WIRASWASTA","PEGAWAI NEGERI SIPIL","PETANI","PEDAGANG","BURUH","GURU","DOSEN","MENGURUS RUMAH TANGGA","PELAJAR/MAHASISWA","BELUM/TIDAK BEKERJA"])if(text.includes(k)){data.kerja=k;break;}
   if(!data.kerja&&(text.includes("NIRASWASTA")||text.includes("IRASWASTA")))data.kerja="WIRASWASTA";
@@ -110,6 +110,7 @@ function buatStrip(img:HTMLImageElement,mode:string,y0:number,y1:number){
   ctx.drawImage(img,0,sy,sw,sh,0,0,canvas.width,canvas.height);(ctx as any).filter="none";
   return canvasKeFile(canvas,"strip-3500.jpg");
 }
+function skorNama(a:string){if(!a)return -99;let s=a.length+a.split(" ").length*5;if(/GOL|OTO|UARAT|KAHATHA|HANAAM/.test(a))s-=60;if(a.startsWith("ZU "))s-=20;return s;}
 function skorAlamat(a:string){if(!a)return -99;let s=a.length;if(a.includes("SRIKANDI"))s+=30;if(a.includes("RESIDENCE"))s+=20;if(a.includes("KUNYIT"))s+=30;if(a.includes("PONDOK"))s+=20;if(a.includes("SRKAND"))s-=30;if(a.includes("DALNI"))s-=20;return s;}
 export default function Page(){
   const [mode,setMode]=useState<"gabungan"|"ktp-saja">("gabungan");
@@ -117,7 +118,7 @@ export default function Page(){
   const [data,setData]=useState<KTPData>({...EMPTY});const [loading,setLoading]=useState(false);const [msg,setMsg]=useState("");
   const fileRef=useRef<HTMLInputElement>(null);
   const tampil=(best:any)=>setData({...best.parsed,raw_text:best.raw});
-  const gabung=(best:any,c:any,keys:(keyof KTPData)[])=>{for(const k of keys){if(k==="alamat"){if(skorAlamat(c.parsed.alamat)>skorAlamat(best.parsed.alamat))best.parsed.alamat=c.parsed.alamat;}else if(k==="ttl"){if(c.parsed.ttl&&c.parsed.ttl.length>best.parsed.ttl.length)best.parsed.ttl=c.parsed.ttl;}else if(!best.parsed[k]&&c.parsed[k])best.parsed[k]=c.parsed[k];}};
+  const gabung=(best:any,c:any,keys:(keyof KTPData)[])=>{for(const k of keys){if(k==="nama"){if(skorNama(c.parsed.nama)>skorNama(best.parsed.nama))best.parsed.nama=c.parsed.nama;}else if(k==="alamat"){if(skorAlamat(c.parsed.alamat)>skorAlamat(best.parsed.alamat))best.parsed.alamat=c.parsed.alamat;}else if(k==="ttl"){if(c.parsed.ttl&&c.parsed.ttl.length>best.parsed.ttl.length)best.parsed.ttl=c.parsed.ttl;}else if(!best.parsed[k]&&c.parsed[k])best.parsed[k]=c.parsed[k];}};
   const handleFile=async(file:File)=>{
     setLoading(true);setData({...EMPTY});setCropPreview("");setMsg("OCR v67 jalan...");
     try{
@@ -151,7 +152,7 @@ export default function Page(){
           setCropPreview(URL.createObjectURL(sf));
           const c=await ocrCepat(sf,"STRIP-BAWAH-3500",setMsg);
           best.raw=best.raw+"\n---STRIP DARI NAMA 3500px y"+y0+"-"+y1+"---\n"+c.raw;
-          gabung(best,c,["kel","kec","agama","status","kerja","rt_rw","alamat"]);if(c.parsed.nama&&!c.parsed.nama.startsWith("ZU ")&&best.parsed.nama.startsWith("ZU "))best.parsed.nama=c.parsed.nama;if(c.parsed.ttl&&c.parsed.ttl.length>best.parsed.ttl.length)best.parsed.ttl=c.parsed.ttl;tampil(best);
+          gabung(best,c,["nama","kel","kec","agama","status","kerja","rt_rw","alamat"]);if(c.parsed.ttl&&c.parsed.ttl.length>best.parsed.ttl.length)best.parsed.ttl=c.parsed.ttl;tampil(best);
           const t=c.raw.toUpperCase();
           if(t.includes("UTARA")&&t.includes("ISLAM")&&t.includes("WIRASWASTA"))break;
         }
@@ -166,7 +167,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v78 Nama Posisi NIK</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v79 Skor Nama</h1>
       <p style={{color:"#444"}}>Varian dan strip diperbesar 3500px. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
@@ -201,7 +202,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v78 nama posisi nik&quot; | git push | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v79 skor nama&quot; | git push | Ctrl+Shift+R</p>
     </main>
   );
 }
