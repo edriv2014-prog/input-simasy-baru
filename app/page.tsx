@@ -1,18 +1,23 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState, useRef } from "react";
 type KTPData={nik:string;nama:string;ttl:string;jk:string;alamat:string;rt_rw:string;kel:string;kec:string;agama:string;status:string;kerja:string;raw_text:string};
 const EMPTY:KTPData={nik:"",nama:"",ttl:"",jk:"",alamat:"",rt_rw:"",kel:"",kec:"",agama:"",status:"",kerja:"",raw_text:""};
 function ttlDariNik(nik:string,tempat:string){if(nik.length!==16)return tempat;const d=parseInt(nik.substring(6,8),10),m=parseInt(nik.substring(8,10),10),y=parseInt(nik.substring(10,12),10);if(isNaN(d)||isNaN(m)||isNaN(y))return tempat;const dd=d>40?d-40:d,yyyy=y<=26?2000+y:1900+y;const t=String(m).padStart(2,"0")+"/"+String(dd).padStart(2,"0")+"/"+yyyy;return tempat?tempat+", "+t:t;}
-function bersihkanNama(s:string){let n=s.toUpperCase().replace(/[`'"]/g,"").trim();if(/^(OTO|FOTO|JAANA|JANA|NAMA)$/.test(n)||n.includes("KAHATHA")||n.includes("HANAAM")||n.includes("KABUPATEN"))return"";n=n.replace(/^(NAMA|JAANA|JANA)\s*/,"").replace(/OTO/g,"").replace(/FOTO/g,"").trim();n=n.replace(/PUTHA/g,"PUTRA").replace(/^ZLL/,"ZUL").replace(/\d+$/,"").replace(/[^A-Z ',\.\-]/g,"").replace(/\s+/g," ").trim();if(n.length<5||!n.includes(" "))return"";return n;}
+function bersihkanNama(s:string){let n=s.toUpperCase().replace(/[`'"]/g,"").trim();if(/^(OTO|FOTO|JAANA|JANA|NAMA)$/.test(n)||n.includes("KAHATHA")||n.includes("HANAAM")||n.includes("KABUPATEN"))return"";n=n.replace(/^(NAMA|JAANA|JANA)\s*/,"").replace(/OTO/g,"").replace(/FOTO/g,"").trim();n=n.replace(/PUTHA/g,"PUTRA").replace(/^([A-Z])LL/,"$1UL").replace(/\d+$/,"").replace(/[^A-Z ',\.\-]/g,"").replace(/\s+/g," ").trim();if(n.length<5||!n.includes(" "))return"";return n;}
 function parseKTP(raw:string):KTPData{
   const data:KTPData={...EMPTY};
   data["raw_text"]=String(raw);
   const lines=raw.split("\n").map(l=>l.trim()).filter(Boolean),text=raw.toUpperCase();
   const mNik=raw.replace(/[\s\-]/g,"").match(/(\d{16})/);if(mNik)data.nik=mNik[1];
+  const berhentiNama=(s:string)=>/LAHIR|TEMPA[TL I]|^[A-Z]{3,20}[,:]?\s+\d{2}[- ]\d{2}/i.test(s);
+  let mulaiNama=-1;
+  for(let i=0;i<lines.length;i++){if(/^(NAMA|NARNA|JAANA|JANA)\b/i.test(lines[i])){const sisa=lines[i].replace(/^(NAMA|NARNA|JAANA|JANA)\s*[:\.]?\s*/i,"").trim();mulaiNama=sisa.length>=3?i:i+1;if(sisa.length>=3)lines[i]=sisa;break;}}
+  if(mulaiNama<0){for(let i=0;i<lines.length;i++){if(/\d{16}/.test(lines[i].replace(/[\s\-]/g,""))){mulaiNama=i+1;break;}}}
+  if(mulaiNama>=0){const bagian:string[]=[];for(let i=mulaiNama;i<Math.min(mulaiNama+3,lines.length);i++){if(berhentiNama(lines[i]))break;const n=lines[i].toUpperCase().replace(/^[:\.\s]+/,"").replace(/[^A-Z ',\.\-]/g,"").trim();if(n.length>=3&&!/KAHATHA|HANAAM/.test(n))bagian.push(n);if(bagian.join(" ").length>=10)break;}if(bagian.length)data.nama=bagian.join(" ").replace(/PUTHA/g,"PUTRA").replace(/^([A-Z])LL/,"$1UL").replace(/\s+/g," ").trim();}
   let bestNama="",bestSkor=0;
   for(const l of lines){const up=l.toUpperCase();
     if(up.includes("SRKAND")||up.includes("RESIDENCE")||up.includes("RERDENCE")||up.includes("KUNYIT")||up.includes("TAWAH"))continue;
-    if(up.includes("PROVINSI")||up.includes("KABUPATEN")||up.includes("NIK")||up.includes("KAWIN")||up.includes("WIRASWASTA")||up.includes("NIRASWASTA")||up.includes("ISLAM")||up.includes("PELAM")||up.includes("DALUNG")||up.includes("KUTA")||up.includes("LITARA"))continue;
+    if(up.includes("PROVINSI")||up.includes("KABUPATEN")||up.includes("NIK")||up.includes("LAHIR")||up.includes("TEMPAT")||up.includes("KAWIN")||up.includes("WIRASWASTA")||up.includes("NIRASWASTA")||up.includes("ISLAM")||up.includes("PELAM")||up.includes("DALUNG")||up.includes("KUTA")||up.includes("LITARA"))continue;
     if(/\d{16}/.test(l.replace(/[\s\-]/g,"")))continue;
     if(/\d{2}[\-\/]\d{2}[\-\/]\d{4}/.test(l))continue;
     if(up.includes("LAKI")||up.includes("PEREMPUAN")||up.includes("GOL")||up.includes("RT")||up.includes("KECAMATAN")||up.includes("KEL"))continue;
@@ -21,7 +26,7 @@ function parseKTP(raw:string):KTPData{
     if(kata>=2&&kata<=5)skor+=20;if(bersih.length>=10&&bersih.length<=40)skor+=10;
     if(skor>bestSkor){bestSkor=skor;bestNama=bersih;}
   }
-  if(bestSkor>=20)data.nama=bestNama;
+  if(!data.nama&&bestSkor>=20)data.nama=bestNama;
   for(let i=0;i<lines.length;i++){const up=lines[i].toUpperCase();
     const isLabel=/^ALAMAT\b/.test(up);
     if(!isLabel&&!(up.includes("RESIDENCE")||up.includes("RERIDENCE")||up.includes("RERDENCE")||up.includes("SRIKANDI")||up.includes("SRKAND")||up.includes("JL.")||up.includes("JL ")||up.includes("BLOK")||up.includes("PERUM")||up.includes("PONDOK")||up.includes("KUNYIT")))continue;
@@ -161,7 +166,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v77 Alamat Jalan</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v78 Nama Posisi NIK</h1>
       <p style={{color:"#444"}}>Varian dan strip diperbesar 3500px. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
@@ -196,7 +201,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v77 alamat jalan&quot; | git push | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v78 nama posisi nik&quot; | git push | Ctrl+Shift+R</p>
     </main>
   );
 }
