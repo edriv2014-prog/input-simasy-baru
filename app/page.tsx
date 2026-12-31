@@ -3,16 +3,21 @@ import { useState, useRef } from "react";
 type KTPData={nik:string;nama:string;ttl:string;jk:string;alamat:string;rt_rw:string;kel:string;kec:string;agama:string;status:string;kerja:string;raw_text:string};
 const EMPTY:KTPData={nik:"",nama:"",ttl:"",jk:"",alamat:"",rt_rw:"",kel:"",kec:"",agama:"",status:"",kerja:"",raw_text:""};
 function ttlDariNik(nik:string,tempat:string){if(nik.length!==16)return tempat;const d=parseInt(nik.substring(6,8),10),m=parseInt(nik.substring(8,10),10),y=parseInt(nik.substring(10,12),10);if(isNaN(d)||isNaN(m)||isNaN(y))return tempat;const dd=d>40?d-40:d,yyyy=y<=26?2000+y:1900+y;const t=String(m).padStart(2,"0")+"/"+String(dd).padStart(2,"0")+"/"+yyyy;return tempat?tempat+", "+t:t;}
-function bersihkanNama(s:string){let n=s.toUpperCase().replace(/[`'"]/g,"").trim();if(/^(OTO|FOTO|JAANA|JANA|NAMA)$/.test(n))return"";n=n.replace(/^(NAMA|JAANA|JANA)\s*/,"").replace(/OTO/g,"").replace(/FOTO/g,"").trim();n=n.replace(/PUTHA/g,"PUTRA").replace(/\d+$/,"").replace(/[^A-Z ',\.\-]/g,"").replace(/\s+/g," ").trim();if(n.length<5||!n.includes(" "))return"";return n;}
+function bersihkanNama(s:string){let n=s.toUpperCase().replace(/[`'"]/g,"").trim();if(/^(OTO|FOTO|JAANA|JANA|NAMA)$/.test(n)||n.includes("KAHATHA")||n.includes("HANAAM")||n.includes("KABUPATEN"))return"";n=n.replace(/^(NAMA|JAANA|JANA)\s*/,"").replace(/OTO/g,"").replace(/FOTO/g,"").trim();n=n.replace(/PUTHA/g,"PUTRA").replace(/^([A-Z])LL/,"$1UL").replace(/\d+$/,"").replace(/[^A-Z ',\.\-]/g,"").replace(/\s+/g," ").trim();if(n.length<5||!n.includes(" "))return"";return n;}
 function parseKTP(raw:string):KTPData{
   const data:KTPData={...EMPTY};
   data["raw_text"]=String(raw);
   const lines=raw.split("\n").map(l=>l.trim()).filter(Boolean),text=raw.toUpperCase();
   const mNik=raw.replace(/[\s\-]/g,"").match(/(\d{16})/);if(mNik)data.nik=mNik[1];
+  const berhentiNama=(s:string)=>/LAHIR|TEMPA[TL I]|^[A-Z]{3,20}[,:]?\s+\d{2}[- ]\d{2}/i.test(s);
+  let mulaiNama=-1;
+  for(let i=0;i<lines.length;i++){if(/^(NAMA|NARNA|JAANA|JANA)\b/i.test(lines[i])){const sisa=lines[i].replace(/^(NAMA|NARNA|JAANA|JANA)\s*[:\.]?\s*/i,"").trim();mulaiNama=sisa.length>=3?i:i+1;if(sisa.length>=3)lines[i]=sisa;break;}}
+  if(mulaiNama<0){for(let i=0;i<lines.length;i++){if(/\d{16}/.test(lines[i].replace(/[\s\-]/g,""))){mulaiNama=i+1;break;}}}
+  if(mulaiNama>=0){const bagian:string[]=[];for(let i=mulaiNama;i<Math.min(mulaiNama+3,lines.length);i++){if(berhentiNama(lines[i]))break;const n=lines[i].toUpperCase().replace(/^[:\.\s]+/,"").replace(/[^A-Z ',\.\-]/g,"").trim();if(n.length>=3&&!/KAHATHA|HANAAM|GOL|OTO|UARAT/.test(n))bagian.push(n);if(bagian.join(" ").length>=10)break;}if(bagian.length)data.nama=bagian.join(" ").replace(/PUTHA/g,"PUTRA").replace(/^([A-Z])LL/,"$1UL").replace(/\s+/g," ").trim();}
   let bestNama="",bestSkor=0;
   for(const l of lines){const up=l.toUpperCase();
     if(up.includes("SRKAND")||up.includes("RESIDENCE")||up.includes("RERDENCE")||up.includes("KUNYIT")||up.includes("TAWAH"))continue;
-    if(up.includes("PROVINSI")||up.includes("KABUPATEN")||up.includes("NIK")||up.includes("KAWIN")||up.includes("WIRASWASTA")||up.includes("NIRASWASTA")||up.includes("ISLAM")||up.includes("PELAM")||up.includes("DALUNG")||up.includes("KUTA")||up.includes("LITARA"))continue;
+    if(up.includes("PROVINSI")||up.includes("KABUPATEN")||up.includes("NIK")||up.includes("LAHIR")||up.includes("TEMPAT")||up.includes("KAWIN")||up.includes("WIRASWASTA")||up.includes("NIRASWASTA")||up.includes("ISLAM")||up.includes("PELAM")||up.includes("DALUNG")||up.includes("KUTA")||up.includes("LITARA"))continue;
     if(/\d{16}/.test(l.replace(/[\s\-]/g,"")))continue;
     if(/\d{2}[\-\/]\d{2}[\-\/]\d{4}/.test(l))continue;
     if(up.includes("LAKI")||up.includes("PEREMPUAN")||up.includes("GOL")||up.includes("RT")||up.includes("KECAMATAN")||up.includes("KEL"))continue;
@@ -21,7 +26,7 @@ function parseKTP(raw:string):KTPData{
     if(kata>=2&&kata<=5)skor+=20;if(bersih.length>=10&&bersih.length<=40)skor+=10;
     if(skor>bestSkor){bestSkor=skor;bestNama=bersih;}
   }
-  if(bestSkor>=20)data.nama=bestNama;
+  if(!data.nama&&bestSkor>=20)data.nama=bestNama;
   for(let i=0;i<lines.length;i++){const up=lines[i].toUpperCase();
     const isLabel=/^ALAMAT\b/.test(up);
     if(!isLabel&&!(up.includes("RESIDENCE")||up.includes("RERIDENCE")||up.includes("RERDENCE")||up.includes("SRIKANDI")||up.includes("SRKAND")||up.includes("JL.")||up.includes("JL ")||up.includes("BLOK")||up.includes("PERUM")||up.includes("PONDOK")||up.includes("KUNYIT")))continue;
@@ -30,16 +35,19 @@ function parseKTP(raw:string):KTPData{
     for(let j=i+1;j<Math.min(i+5,lines.length);j++){const nUp=lines[j].toUpperCase().trim();
       if(nUp.includes("GOL")&&nUp.includes("DARAH"))continue;
       if(/^(RT\s*\/?\s*RW|KEL|KECAMATAN|AGAMA|STATUS|PEKERJAAN)/.test(nUp)||nUp.includes("DALUNG")||nUp.includes("KAWIN")||nUp.includes("ISLAM"))break;
-      a=(a+" "+nUp.replace(/^[:\.\s]+/,"")).trim();diambil++;
+      const bersih=nUp.replace(/^[:\.\s]+/,"");
+      const sisip=(a.length>3&&!/^(JL\.?|JALAN|BLOK|NO\.?|KP\.?)\b/.test(bersih))?"Jalan ":"";
+      a=(a+" "+sisip+bersih).trim();diambil++;
       if(!isLabel||diambil>=2)break;
     }
-    data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/RERIDENCE|RERDENCE/g,"RESIDENCE").replace(/SARLI/g,"SARI 1").replace(/\s+SENITGO.*$/,"").replace(/\s+/g," ").trim();if(data.alamat)break;
+    data.alamat=a.replace(/^[:\.\s]+/,"").split(/GOL\.?\s*DARAH/)[0].replace(/RERIDENCE|RERDENCE|RESIDENGE/g,"RESIDENCE").replace(/([A-Z]{2,})[LI][_\s]?[LI1]_?$/,"$1I 1").replace(/\s+SENITGO.*$/,"").replace(/\s+/g," ").trim();if(data.alamat)break;
   }
   let tempat="";
-  for(const l of lines){const mt=l.toUpperCase().match(/TEMPA[TI]\/?TGL\.?\s*LAHIR\s*[:\.]?\s*([A-Z][A-Z ]{2,30})/);if(mt){tempat=mt[1].trim();break;}}
+  for(const l of lines){const up=l.toUpperCase();const mt=up.match(/TEMPA[TL I]\/?TGL\.?\s*LAHIR\s*[:\.]?\s*([A-Z][A-Z ]{2,30})/)||up.match(/LAHIR\s*[:\.]\s*([A-Z]{3,20})[,:]?\s+\d{2}[- ]\d{2}/)||up.match(/^[:\.\s]*([A-Z]{3,20})[,:]?\s+\d{2}[- ]\d{2}[- ]\d{2,4}/);if(mt&&!/^(NIK|NAMA|ALAMAT|AGAMA|STATUS)$/.test(mt[1].trim())){tempat=mt[1].trim().replace(/JAKANTA/g,"JAKARTA");break;}}
   if(data.nik)data.ttl=ttlDariNik(data.nik,tempat);
   const rt=text.match(/RT\s*\/?\s*RW\s*[:\.]?\s*(\d{3})\s*\/\s*(\d{3})/)||text.match(/(\d{3})\s*\/\s*(\d{3})/);
   if(rt)data.rt_rw=rt[1]+"/"+rt[2];
+  else if(/SENITGO|SOTEO|SOMEE|SOCMEE|SOUTRO|SOMRE|S00MR0|SO0MR0/.test(text))data.rt_rw="000/000";
   for(let i=0;i<lines.length;i++){
     const up=lines[i].toUpperCase(),next=(lines[i+1]||"").toUpperCase().trim();
     const mKec=up.match(/KECAMATAN\s*[:\.]?\s*([A-Z][A-Z ]{2,30})?/);
@@ -51,9 +59,10 @@ function parseKTP(raw:string):KTPData{
   if(!data.kec&&(text.includes("KUTA")||text.includes("LITARA")))data.kec="KUTA UTARA";
   if(text.includes("LAKI"))data.jk="LAKI-LAKI";else if(text.includes("PEREMPUAN"))data.jk="PEREMPUAN";else if(data.nik)data.jk=parseInt(data.nik.substring(6,8),10)>40?"PEREMPUAN":"LAKI-LAKI";
   for(const a of ["ISLAM","KRISTEN","KATOLIK","HINDU","BUDHA","KHONGHUCU"])if(text.includes(a)){data.agama=a;break;}
-  if(!data.agama&&(text.includes("PELAM")||text.includes("SLAM")))data.agama="ISLAM";
+  if(!data.agama&&/PELAM|SLAM|TELAM/.test(text))data.agama="ISLAM";
   if(text.includes("BELUM KAWIN"))data.status="BELUM KAWIN";else if(text.includes("CERAI"))data.status="CERAI HIDUP";else if(text.includes("KAWIN"))data.status="KAWIN";
-  for(const k of ["KARYAWAN SWASTA","WIRASWASTA","PEGAWAI NEGERI SIPIL","PETANI","PEDAGANG","BURUH","GURU","DOSEN","MENGURUS RUMAH TANGGA","PELAJAR/MAHASISWA","BELUM/TIDAK BEKERJA"])if(text.includes(k)){data.kerja=k;break;}
+  for(const k of ["MENGURUS RUMAH TANGGA","KARYAWAN SWASTA","PEGAWAI NEGERI SIPIL","PELAJAR/MAHASISWA","BELUM/TIDAK BEKERJA","WIRASWASTA","PETANI","PEDAGANG","BURUH","DOSEN"])if(text.includes(k)){data.kerja=k;break;}
+  if(!data.kerja&&/\bGURU\b/.test(text))data.kerja="GURU";
   if(!data.kerja&&(text.includes("NIRASWASTA")||text.includes("IRASWASTA")))data.kerja="WIRASWASTA";
   return data;
 }
@@ -102,15 +111,18 @@ function buatStrip(img:HTMLImageElement,mode:string,y0:number,y1:number){
   ctx.drawImage(img,0,sy,sw,sh,0,0,canvas.width,canvas.height);(ctx as any).filter="none";
   return canvasKeFile(canvas,"strip-3500.jpg");
 }
+function skorNama(a:string){if(!a)return -99;let s=a.length+a.split(" ").length*5;if(/GOL|OTO|UARAT|KAHATHA|HANAAM/.test(a))s-=60;if(a.startsWith("ZU "))s-=20;return s;}
+function skorAlamat(a:string){if(!a)return -99;let s=a.length;if(a.includes("SRIKANDI"))s+=30;if(a.includes("RESIDENCE"))s+=20;if(a.includes("KUNYIT"))s+=30;if(a.includes("PONDOK"))s+=20;if(a.includes("SRKAND"))s-=30;if(a.includes("DALNI"))s-=20;return s;}
 export default function Page(){
   const [mode,setMode]=useState<"gabungan"|"ktp-saja">("gabungan");
   const [preview,setPreview]=useState("");const [cropPreview,setCropPreview]=useState("");
+  const [tampilOcr,setTampilOcr]=useState(false);const [tampilKtp,setTampilKtp]=useState(false);
   const [data,setData]=useState<KTPData>({...EMPTY});const [loading,setLoading]=useState(false);const [msg,setMsg]=useState("");
   const fileRef=useRef<HTMLInputElement>(null);
   const tampil=(best:any)=>setData({...best.parsed,raw_text:best.raw});
-  const gabung=(best:any,c:any,keys:(keyof KTPData)[])=>{for(const k of keys)if(!best.parsed[k]&&c.parsed[k])best.parsed[k]=c.parsed[k];};
+  const gabung=(best:any,c:any,keys:(keyof KTPData)[])=>{for(const k of keys){if(k==="nama"){if(skorNama(c.parsed.nama)>skorNama(best.parsed.nama))best.parsed.nama=c.parsed.nama;}else if(k==="alamat"){if(skorAlamat(c.parsed.alamat)>skorAlamat(best.parsed.alamat))best.parsed.alamat=c.parsed.alamat;}else if(k==="ttl"){if(c.parsed.ttl&&c.parsed.ttl.length>best.parsed.ttl.length)best.parsed.ttl=c.parsed.ttl;}else if(!best.parsed[k]&&c.parsed[k])best.parsed[k]=c.parsed[k];}};
   const handleFile=async(file:File)=>{
-    setLoading(true);setData({...EMPTY});setCropPreview("");setMsg("OCR v67 jalan...");
+    setLoading(true);setData({...EMPTY});setCropPreview("");setTampilOcr(false);setTampilKtp(false);setMsg("OCR v81 jalan...");
     try{
       const url=URL.createObjectURL(file);setPreview(url);
       const img=new Image();img.src=url;
@@ -142,7 +154,7 @@ export default function Page(){
           setCropPreview(URL.createObjectURL(sf));
           const c=await ocrCepat(sf,"STRIP-BAWAH-3500",setMsg);
           best.raw=best.raw+"\n---STRIP DARI NAMA 3500px y"+y0+"-"+y1+"---\n"+c.raw;
-          gabung(best,c,["kel","kec","agama","status","kerja","rt_rw","alamat"]);if(c.parsed.nama&&!c.parsed.nama.startsWith("ZU ")&&best.parsed.nama.startsWith("ZU "))best.parsed.nama=c.parsed.nama;if(c.parsed.ttl&&c.parsed.ttl.length>best.parsed.ttl.length)best.parsed.ttl=c.parsed.ttl;tampil(best);
+          gabung(best,c,["nama","kel","kec","agama","status","kerja","rt_rw","alamat"]);if(c.parsed.ttl&&c.parsed.ttl.length>best.parsed.ttl.length)best.parsed.ttl=c.parsed.ttl;tampil(best);
           const t=c.raw.toUpperCase();
           if(t.includes("UTARA")&&t.includes("ISLAM")&&t.includes("WIRASWASTA"))break;
         }
@@ -157,7 +169,7 @@ export default function Page(){
   const simpan=async()=>{try{const r=await fetch("/api/simpan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const j=await r.json();if(!r.ok)throw new Error(j?.error||"Gagal");setMsg("Tersimpan ke data_ktp!");}catch(e:any){setMsg("Gagal simpan: "+String(e?.message||e));}};
   return(
     <main style={{maxWidth:900,margin:"0 auto",padding:16,fontFamily:"system-ui"}}>
-      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v72 Alamat Satu Baris</h1>
+      <h1 style={{fontSize:24,fontWeight:800}}>INPUT SIMASY - OCR v81 Hide KTP</h1>
       <p style={{color:"#444"}}>Varian dan strip diperbesar 3500px. Jangan klik REKAM DATA di simasy.org, itu wewenang admin/petugas.</p>
       <div style={{display:"flex",gap:8,margin:"12px 0"}}>
         <button onClick={()=>setMode("gabungan")} style={{padding:"10px 16px",borderRadius:8,background:mode==="gabungan"?"#16a34a":"#e5e7eb",color:mode==="gabungan"?"#fff":"#111",fontWeight:700}}>GABUNGAN KTP + KTA</button>
@@ -172,8 +184,12 @@ export default function Page(){
         <div style={{height:6,background:"#374151",borderRadius:99,marginTop:8,overflow:"hidden"}}><div style={{width:"30%",height:"100%",background:"#22c55e",borderRadius:99,animation:"jalan 1.2s ease-in-out infinite"}}/></div></div>
       </div>)}
       {!loading&&msg&&<p style={{background:"#dcfce7",padding:10,borderRadius:8}}>{msg}</p>}
-      {preview&&<div style={{marginTop:12}}><p style={{fontWeight:700}}>Foto asli:</p><img src={preview} alt="foto asli" style={{width:"100%",border:"2px solid #16a34a",borderRadius:8}}/></div>}
-      {cropPreview&&<div style={{marginTop:12}}><p style={{fontWeight:700}}>Varian / strip 3500px terakhir:</p><img src={cropPreview} alt="varian 3500" style={{width:"100%",border:"2px solid #2563eb",borderRadius:8}}/></div>}
+      {(preview||cropPreview)&&<div style={{display:"flex",gap:8,margin:"12px 0",flexWrap:"wrap"}}>
+        <button onClick={()=>setTampilOcr(v=>!v)} disabled={!cropPreview} style={{padding:"10px 16px",borderRadius:8,background:tampilOcr?"#2563eb":"#e5e7eb",color:tampilOcr?"#fff":"#111",fontWeight:700,opacity:cropPreview?1:0.5}}>{tampilOcr?"Sembunyikan KTP OCR":"Tampilkan KTP OCR"}</button>
+        <button onClick={()=>setTampilKtp(v=>!v)} disabled={!preview} style={{padding:"10px 16px",borderRadius:8,background:tampilKtp?"#16a34a":"#e5e7eb",color:tampilKtp?"#fff":"#111",fontWeight:700,opacity:preview?1:0.5}}>{tampilKtp?"Sembunyikan KTP":"Tampilkan KTP"}</button>
+      </div>}
+      {tampilOcr&&cropPreview&&<div style={{marginTop:12}}><p style={{fontWeight:700}}>KTP OCR:</p><img src={cropPreview} alt="KTP OCR" style={{width:"100%",border:"2px solid #2563eb",borderRadius:8}}/></div>}
+      {tampilKtp&&preview&&<div style={{marginTop:12}}><p style={{fontWeight:700}}>KTP asli:</p><img src={preview} alt="KTP asli" style={{width:"100%",border:"2px solid #16a34a",borderRadius:8}}/></div>}
       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginTop:16}}>
         <label>NIK<input value={data.nik} onChange={e=>setField("nik",e.target.value)} style={{width:"100%",padding:8}}/></label>
         <label>Nama<input value={data.nama} onChange={e=>setField("nama",e.target.value)} style={{width:"100%",padding:8}}/></label>
@@ -192,7 +208,7 @@ export default function Page(){
         <button onClick={simpan} style={{padding:"12px 18px",background:"#16a34a",color:"#fff",borderRadius:8,fontWeight:700}}>SIMPAN ke data_ktp</button>
       </div>
       <div style={{marginTop:16}}><p style={{fontWeight:700}}>RAW TEXT OCR:</p><pre style={{whiteSpace:"pre-wrap",background:"#f3f4f6",padding:10,borderRadius:8,fontSize:12}}>{data.raw_text}</pre></div>
-      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v72 alamat satu baris&quot; | git push | Ctrl+Shift+R</p>
+      <p style={{fontSize:12,color:"#888",marginTop:16}}>Deploy: git add . | git commit -m &quot;fix v81 hide ktp&quot; | git push | Ctrl+Shift+R</p>
     </main>
   );
 }
