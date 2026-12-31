@@ -1,4 +1,4 @@
-use client";
+"use client";
 import { useState, useRef } from "react";
 type KTPData={nik:string;nama:string;ttl:string;jk:string;alamat:string;rt_rw:string;kel:string;kec:string;agama:string;status:string;kerja:string;raw_text:string};
 const EMPTY:KTPData={nik:"",nama:"",ttl:"",jk:"",alamat:"",rt_rw:"",kel:"",kec:"",agama:"",status:"",kerja:"",raw_text:""};
